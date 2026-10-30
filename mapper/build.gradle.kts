@@ -10,6 +10,9 @@ plugins {
 }
 
 dependencies {
+    // Tree API only (no serialization plugin): keymap JSON is validated by hand for path-precise errors.
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(platform(libs.junit.bom)) {
         because("kotlin-test comes with conflicting junit versions")
     }

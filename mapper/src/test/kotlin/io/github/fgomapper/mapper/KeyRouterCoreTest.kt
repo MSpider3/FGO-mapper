@@ -1,0 +1,89 @@
+package io.github.fgomapper.mapper
+
+import io.github.fgomapper.mapper.KeyRouterCore.Verdict.ACT
+import io.github.fgomapper.mapper.KeyRouterCore.Verdict.CONSUME
+import io.github.fgomapper.mapper.KeyRouterCore.Verdict.PASS
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class KeyRouterCoreTest {
+    private val space = KeyChord("SPACE")
+    private val pgDn = KeyChord("PAGE_DOWN")
+    private val pause = KeyChord("SCROLL_LOCK")
+    private val unbound = KeyChord("A")
+    private val keymap = Keymap(
+        mapOf(
+            Screen.GLOBAL to mapOf(
+                space to Action.Tap(Point(1280, 720)),
+                pgDn to Action.Swipe(Point(1280, 1070), Point(1280, 370)),
+                pause to Action.Mapper(MapperCommand.PAUSE),
+            ),
+            Screen.BATTLE to mapOf(KeyChord("1") to Action.Ref("battle.skill.A1")),
+        )
+    )
+
+    private fun KeyRouterCore.down(c: KeyChord, t: Long = 0, fg: Boolean = true, ime: Boolean = false) = onKey(c, true, false, t, fg, ime)
+    private fun KeyRouterCore.repeat(c: KeyChord, t: Long) = onKey(c, true, true, t, true, false)
+    private fun KeyRouterCore.up(c: KeyChord) = onKey(c, false, false, 0, true, false)
+
+    @Test
+    fun `gate truth table`() {
+        val core = KeyRouterCore(keymap)
+        // chord, fgoForeground, imeVisible -> consume
+        assertTrue(core.shouldConsume(space, true, false))
+        assertTrue(core.shouldConsume(KeyChord("1"), true, false)) // bound on another screen (ADR-005)
+        assertFalse(core.shouldConsume(unbound, true, false))
+        assertFalse(core.shouldConsume(KeyChord("SPACE", shift = true), true, false))
+        assertFalse(core.shouldConsume(space, false, false))
+        assertFalse(core.shouldConsume(space, true, true))
+        assertTrue(core.shouldConsume(pause, false, true)) // pause works everywhere
+
+        assertEquals(ACT, core.down(pause))
+        assertTrue(core.paused)
+        assertFalse(core.shouldConsume(space, true, false))
+        core.up(pause)
+        assertEquals(ACT, core.down(pause))
+        assertFalse(core.paused)
+    }
+
+    @Test
+    fun `up follows its down even if modifiers or state changed`() {
+        val core = KeyRouterCore(keymap)
+        assertEquals(ACT, core.down(space))
+        assertEquals(CONSUME, core.onKey(space, false, false, 0, fgoForeground = false, imeVisible = true))
+        assertEquals(PASS, core.up(space)) // already paired
+        assertEquals(PASS, core.down(space, fg = false))
+        assertEquals(PASS, core.up(space))
+        assertEquals(PASS, core.down(unbound))
+        assertEquals(PASS, core.up(unbound))
+    }
+
+    @Test
+    fun `repeats throttle swipes and swallow the rest`() {
+        val core = KeyRouterCore(keymap)
+        assertEquals(ACT, core.down(pgDn, t = 1000))
+        assertEquals(CONSUME, core.repeat(pgDn, 1399))
+        assertEquals(ACT, core.repeat(pgDn, 1400))
+        assertEquals(CONSUME, core.repeat(pgDn, 1500))
+        assertEquals(ACT, core.repeat(pgDn, 1800))
+        assertEquals(CONSUME, core.up(pgDn))
+
+        assertEquals(ACT, core.down(space, t = 0))
+        assertEquals(CONSUME, core.repeat(space, 5000))
+        // a key held since before FGO came forward keeps passing so the game sees a full DOWN…UP
+        val fresh = KeyRouterCore(keymap)
+        assertEquals(PASS, fresh.repeat(pgDn, 5000))
+        assertEquals(PASS, fresh.up(pgDn))
+    }
+
+    @Test
+    fun `key names are loggable only in fgo without ime`() {
+        val core = KeyRouterCore(keymap)
+        assertTrue(core.mayLog(fgoForeground = true, imeVisible = false))
+        assertFalse(core.mayLog(fgoForeground = false, imeVisible = false))
+        assertFalse(core.mayLog(fgoForeground = true, imeVisible = true))
+        assertFalse(core.mayLog(fgoForeground = false, imeVisible = true))
+    }
+}
