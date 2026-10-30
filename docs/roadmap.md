@@ -18,7 +18,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 
 ---
 
-## S0 — Fork, trim, spikes
+## S0 — Fork, trim, spikes ✅ 2026-10-31
 
 **Do**
 1. Fork FGA into this repo:
@@ -54,7 +54,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | Spike | Result |
 |---|---|
 | Install + enable | ✅ APK installs; `TapperService` binds with capabilities=40 (gestures + key filtering) via `settings put secure` |
-| S0-1 keys → `onKeyEvent` | `adb shell input keyevent` ❌ never reaches the filter. Host keyboard (real keys / `wtype` / `ydotool`): **pending — needs the user's screen unlocked** |
+| S0-1 keys → `onKeyEvent` | ✅ host keys reach the filter as `source=0x301` (KEYBOARD), `device=wayland_keyboard`, with DOWN/UP. `ydotool` (real evdev codes) delivered F1, PAGE_DOWN, DPAD_UP, DPAD_DOWN correctly. `wtype` arrives but every key reads as ESCAPE (it sends raw slots of its own keymap) — don't use it. `adb shell input keyevent` ❌ never reaches the filter |
 | S0-2 `dispatchGesture` tap | ✅ `am broadcast -a io.github.fgomapper.SPIKE_TAP --ei x 1656 --ei y 936` opened FGO's MENU; callback `completed` |
 | S0-3 game audio | ✅ static: FGO EN and JP target SDK 36 and don't set `allowAudioPlaybackCapture=false`, so capture is allowed. Live recording check moves to S6 |
 | S0-4 GL fan-out | ✅ `EGL_RECORDABLE_ANDROID` config found; Mesa Intel UHD, `GL_OES_EGL_image_external`; SurfaceTexture updates; one context → ImageReader 30/30 frames + AVC encoder 28 frames. Encoder is **software** (`OMX.google.h264.encoder`): default recording to 720p on Waydroid (S6) |

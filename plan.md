@@ -17,7 +17,7 @@ S7  Templates + bindings for every catalogued screen, EN + JP alignment
 S8  Polish, release, then delete both test accounts
 ```
 
-**Progress:** A1 ✅ 2026-10-30 (EN tutorial through Fuyuki 3 + summon, party, support, enhancement, menus; 27 screens in `docs/screen-catalog.md`). S0 in progress: FGA forked with history, Android SDK at `~/Android/Sdk`, baseline FGA build passes; trim running.
+**Progress:** A1 ✅ 2026-10-30 (EN tutorial through Fuyuki 3 + summon, party, support, enhancement, menus; 27 screens in `docs/screen-catalog.md`). S0 ✅ 2026-10-31 (all spikes pass; see roadmap). Next: S1.
 
 **Why A1 comes before S0:** the game's 1 GB download and the tutorial take hours of wall time. Doing them first also teaches us how each screen looks before we write the classifier. **Why EN first:** the text is readable, so screens are understood faster. **JP second:** JP is ahead of NA, with newer UI, buttons and features. A2 records every JP-only difference, so the JP keymap and templates aren't just copies of EN.
 
@@ -95,9 +95,11 @@ The mapper reads keys in `onKeyEvent`. The agent can't press the physical keyboa
 
 | # | Route | Command | Note |
 |---|---|---|---|
-| 1 | Host virtual keyboard into the Waydroid window | `wtype -k space` (Wayland, niri) | closest to a real key press; needs the Waydroid window focused |
-| 2 | Host uinput keyboard | `ydotool key 57:1 57:0` (needs `ydotoold` running) | kernel-level, like a USB keyboard |
-| 3 | adb-injected key | `adb shell input keyevent KEYCODE_SPACE` | may not pass the accessibility key filter |
+| 1 | **Host uinput keyboard — use this** | `ydotoold --socket-path=/run/user/1000/fgom-ydotool.sock --socket-own=1000:1000 &` then `YDOTOOL_SOCKET=/run/user/1000/fgom-ydotool.sock ydotool key 59:1 59:0` (Linux evdev codes: F1 59, Space 57, Enter 28, Esc 1, PgDn 109, Up 103, Down 108, 1 = 2); stop with `pkill -x ydotoold` | ✅ S0-1: correct keycodes, source KEYBOARD. User is in group `input`, no sudo |
+| 2 | Host virtual keyboard | `wtype -k …` | ❌ every key arrives as ESCAPE |
+| 3 | adb-injected key | `adb shell input keyevent …` | ❌ doesn't reach the key filter |
+
+**Before every host key send:** `niri msg focused-window` must show App ID `Waydroid` and `dms ipc call lock isLocked` must be `false`. Otherwise the keys go to another window or the lock screen.
 
 - Use the first route that works for all manual checks.
 - If none works, the user does a short manual key pass at the end of each slice, using the checklist the agent prints.

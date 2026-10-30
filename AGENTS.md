@@ -13,7 +13,7 @@ An Android app that lets you play **Fate/Grand Order (EN + JP)** with a keyboard
 
 ## Current status
 
-**S0 in progress.** FGA is forked (remote `upstream`) and trimmed to the mapper's needs; `:mapper` exists with a smoke test; A1 (EN walkthrough) is done. Work order, testing method and skills per phase: [plan.md](plan.md) (temporary). Slice status: [docs/roadmap.md](docs/roadmap.md).
+**S0 done; S1 next.** FGA is forked (remote `upstream`, our remote `origin` = private GitHub repo) and trimmed; `:mapper` exists with a smoke test; A1 (EN walkthrough) is done; all S0 spikes pass. Work order, testing method and skills per phase: [plan.md](plan.md) (temporary). Slice status: [docs/roadmap.md](docs/roadmap.md).
 
 ## Read in this order
 
@@ -100,7 +100,7 @@ See [docs/waydroid-dev.md](docs/waydroid-dev.md) for enabling the accessibility 
 ## Waydroid gotchas (will bite you)
 
 - **The container freezes when no Waydroid window is open,** and adb hangs. Launch apps with `waydroid app launch <pkg>`; if that hangs ("Failed to get service waydroidplatform"), use `adb shell am start -n com.aniplex.fategrandorder.en/jp.delightworks.Fgo.player.AndroidPlugin`.
-- **The host screen may be locked while you work.** adb (taps, swipes, text, screencap) and the game keep working. **Never send host key presses (`wtype`, `ydotool`) while it's locked** — they type into the lock screen's password box. Check first: `dms ipc call lock isLocked` → `false`. If locked and the step needs host keys, stop and ask the user to unlock.
+- **The host screen may be locked while you work.** adb (taps, swipes, text, screencap) and the game keep working. **Never send host key presses (`ydotool`) while it's locked or another window is focused** — they type into the lock screen's password box. Check first: `dms ipc call lock isLocked` → `false`. If locked and the step needs host keys, stop and ask the user to unlock.
 - **FGO ignores the mouse unless `persist.waydroid.fake_touch` lists its packages.** It is already set to `com.aniplex.fategrandorder*`.
 - **Never root the Waydroid image.** FGO detects root.
 - **Test accounts are guest accounts stored in Waydroid's data folder.** Issue a transfer code before wiping anything.
