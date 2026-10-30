@@ -18,7 +18,9 @@
 
 `onKeyEvent(event): Boolean` runs on the main thread. It must return in well under 1 ms. Returning `true` consumes the key; `false` passes it on.
 
-**Spike S0-1** must confirm that Waydroid host-keyboard events arrive here. If they don't, use the fallback in [decisions.md](decisions.md) ADR-002.
+Spike S0-1 confirmed Waydroid host-keyboard events arrive here (roadmap S0 notes).
+
+FGA's `onServiceConnected` restricted `serviceInfo.packageNames` to the FGO packages. The mapper removes that filter: with it, the service never sees another app come forward, so it would keep consuming keys there. Only package names are read from other apps' events.
 
 ## 2. Gate (consume or pass through)
 
@@ -34,10 +36,14 @@ fun shouldConsume(e: KeyInput, s: GateState, km: Keymap): Boolean = when {
 }
 ```
 
-- **Only `ACTION_DOWN` is acted on.** `ACTION_UP` of a consumed key is consumed too (we track which DOWNs were consumed) so the game never sees a lone UP.
-- **Repeats** (`repeatCount > 0`): repeatable actions (`swipe`) fire at most once per 400 ms. All other repeats are swallowed.
-- **IME visible:** `getWindows()` contains a window with `type == AccessibilityWindowInfo.TYPE_INPUT_METHOD`. It is re-checked on `TYPE_WINDOWS_CHANGED`.
-- **FGO foreground:** the last `TYPE_WINDOW_STATE_CHANGED` package is one of the two FGO packages.
+The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
+
+- **Only `ACTION_DOWN` is acted on.** `ACTION_UP` of a consumed key is consumed too (we track which DOWNs were consumed, by key name, since modifiers are often released first) so the game never sees a lone UP.
+- **Repeats** (`repeatCount > 0`) follow their first DOWN: if it passed, they pass; if it was consumed, they're consumed. Of those, repeatable chords (bound to a `swipe` on any screen) act at most once per 400 ms; the worker drops a repeat whose resolved action isn't a swipe. All other repeats are swallowed.
+- **IME visible:** `getWindows()` contains a window with `type == AccessibilityWindowInfo.TYPE_INPUT_METHOD`, **or** the input-focused node (`findFocus(FOCUS_INPUT)`) is editable. The second check covers Waydroid with a physical keyboard, where the soft keyboard view stays hidden while FGO's Unity input strip (an EditText) has focus ([screen-catalog.md](screen-catalog.md), name entry). Re-checked on every `TYPE_WINDOWS_CHANGED` / `TYPE_WINDOW_STATE_CHANGED` while FGO is foreground; changes log `FgoMapper/Ime: visible=… imeWindow=… editableFocus=…`.
+- **FGO foreground:** the last `TYPE_WINDOW_STATE_CHANGED` package is one of the two FGO packages. Events from `com.android.systemui`, the enabled IMEs and our own package are ignored: they open on top of FGO and nothing would flip the state back when they close.
+- **Pause:** the chord bound to `{ "mapper": "pause" }` in `global` toggles on its DOWN, in any app.
+- **Privacy:** key names are logged only while FGO is foreground and no IME is visible (`KeyRouterCore.mayLog`).
 - **Modifiers:** `KeyChord(keyCode, ctrl, shift, alt, meta)`. Lock states (Caps, Num) are ignored.
 
 ## 3. Acting (worker)
@@ -53,6 +59,8 @@ fun shouldConsume(e: KeyInput, s: GateState, km: Keymap): Boolean = when {
 | `taps` | each tap, then a 300 ms gap (FGA `clickWaitTime`); at most 4 taps |
 | `back` | `performGlobalAction(GLOBAL_ACTION_BACK)` |
 | `mapper` | `toggle_labels`, `toggle_record`, `pause`, `edit`, `toggle_detection`: handled in-app, no gesture |
+
+Outside a script run there is no `ScriptComponent`, so `GestureExecutor` builds the same chain per gesture: `CutoutManager.getCutoutAppliedRegion()` → `FgoGameAreaManager` → `RealScale` → `RealTransformer.toScreen`. Anchors add `scriptArea.center.x` / `scriptArea.right`, the same math as FGA's `ScriptAreaTransforms`.
 
 4. After a gesture completes, mark frames stale for 250 ms.
 
@@ -92,7 +100,7 @@ Storage: `filesDir/keymaps/en.json` and `jp.json`. Defaults: `assets/keymaps/def
 | `taps` | 1–4 items, each `{ "tap": … }` or `{ "ref": … }` |
 | `label` | optional text on the keycap; the default is derived from the chord (see section 7) |
 
-Validation is all-or-nothing: on import, any error rejects the whole file with `line:col: message`. The codec lives in `:mapper` and has unit tests for a round trip and for each rejection.
+Validation is all-or-nothing: on import, any error rejects the whole file. The message names the JSON path, e.g. `screens.battle.SHIFT+1: exactly one of tap, swipe, taps, ref, back, mapper required` (the tree parser keeps no positions). JSON syntax errors carry the parser's character offset instead. Duplicate chords in one screen (e.g. `space` and `SPACE`) are rejected; unknown fields are rejected; `anchor` is only allowed on `tap`/`swipe`, and `taps` items take no `label`. The codec lives in `:mapper` and has unit tests for a round trip and for each rejection.
 
 ## 5. Refs (named FGA locations)
 
@@ -118,7 +126,7 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 
 | Screen | Key | Action |
 |---|---|---|
-| **global** | `SPACE` | tap game-area centre (advance text, "tap to continue") |
+| **global** | `SPACE` | tap game-area centre (advance text, "tap to continue"): `[0, 720]` with `anchor: center`, so it stays centred on wide screens |
 | | `ESCAPE` | back |
 | | `PAGE_UP` / `PAGE_DOWN` | swipe ±700 px through centre (repeatable) |
 | | `DPAD_UP` / `DPAD_DOWN` | swipe ±250 px (repeatable) |

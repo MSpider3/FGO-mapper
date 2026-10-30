@@ -1,9 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<!-- fgomapper: key filtering for the mapper (S0-1 spike, kept for S1) -->
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- fgomapper: key filtering, plus window list + focus for foreground and IME detection (input-and-keymap.md §1) -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityEventTypes="typeWindowStateChanged"
-    android:accessibilityFlags="flagDefault|flagRequestFilterKeyEvents"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityFlags="flagDefault|flagRequestFilterKeyEvents|flagRetrieveInteractiveWindows"
     android:canRequestFilterKeyEvents="true"
     android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
     android:description="@string/tapper_service_description" />

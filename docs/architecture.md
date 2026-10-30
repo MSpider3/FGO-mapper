@@ -42,7 +42,7 @@ There are two Android components, and each has a separate life:
 |---|---|---|---|
 | `:libautomata` | pure Kotlin/JVM | FGA, **unchanged** | `Location`, `Region`, `Size`, `Scale`, `Transformer`, `GameAreaManager`, `ImageMatcher`, `ScreenshotManager`, `Swiper`, `Highlighter`, `Pattern` |
 | `:scripts` | pure Kotlin/JVM | FGA, **trimmed** | `FgoGameAreaManager`, `locations/*` (all kept, for upstream merges), `Images.kt`, `enums/GameServerEnum.kt` (EN/JP only), the enums/models `locations/*` needs, `IScriptMessages`, `FgoAutomataApi`. `entrypoints/*`, `modules/*`, `supportSelection` and OCR deleted. |
-| `:mapper` | pure Kotlin/JVM (`:app` depends on it; it will depend on `:libautomata` + `:scripts` from S2) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `KeyRouterCore` (gating and queue logic, no Android) |
+| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; it will depend on `:libautomata` + `:scripts` from S2) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `KeyRouterCore` (gating and queue logic, no Android) |
 | `:prefs` | Android lib | FGA, **trimmed** | settings keys (flow-preferences) |
 | `:app` | Android app | FGA + **new** `io.github.fgomapper.*` | services, GL capture, recorder, overlays, Compose UI, Hilt wiring |
 
@@ -158,7 +158,7 @@ UI and overlays observe `StateFlow`s and never poll services.
 | `<queries>` for both FGO packages | detect installed servers, launch buttons |
 | **Not used:** `SYSTEM_ALERT_WINDOW`, root, Shizuku | [ADR-003](decisions.md), [ADR-002](decisions.md) |
 
-The accessibility service config limits events to the FGO packages (FGA does this in `onServiceConnected`). Keys can't be limited by package, so the gate in `onKeyEvent` checks the foreground package itself.
+The service receives window events from **all** apps: FGA's `packageNames` filter in `onServiceConnected` is removed, because the mapper must see another app come forward to stop consuming keys. From those events it reads only the package name (`ForegroundTracker`); window content is read only while FGO is foreground, and only the window types and the focused node's `isEditable` flag (`ImeWatcher`), never text. Keys can't be limited by package, so the gate in `onKeyEvent` checks the foreground package itself.
 
 ## 8. Android version matrix
 

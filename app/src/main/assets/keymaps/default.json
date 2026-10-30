@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "screens": {
+    "global": {
+      "SPACE": { "tap": [0, 720], "anchor": "center" },
+      "ESCAPE": { "back": true },
+      "PAGE_UP": { "swipe": [[0, 370], [0, 1070]], "anchor": "center" },
+      "PAGE_DOWN": { "swipe": [[0, 1070], [0, 370]], "anchor": "center" },
+      "DPAD_UP": { "swipe": [[0, 595], [0, 845]], "anchor": "center" },
+      "DPAD_DOWN": { "swipe": [[0, 845], [0, 595]], "anchor": "center" },
+      "F1": { "mapper": "toggle_labels" },
+      "F9": { "mapper": "toggle_record" },
+      "SCROLL_LOCK": { "mapper": "pause" },
+      "F2": { "mapper": "toggle_detection" }
+    }
+  }
+}

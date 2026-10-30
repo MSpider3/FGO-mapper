@@ -9,7 +9,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
-import io.github.fgomapper.spike.SpikeHooks
+import io.github.fgomapper.input.KeyRouter
 import timber.log.Timber
 
 class TapperService : AccessibilityService() {
@@ -27,25 +27,24 @@ class TapperService : AccessibilityService() {
     override fun onServiceConnected() {
         Timber.i("Accessibility Service bound to system")
 
-        // We only want events from FGO
-        serviceInfo = serviceInfo.apply {
-            packageNames = GameServers.packageNames.keys.toTypedArray()
-        }
+        // fgomapper: no packageNames filter — the mapper must see other apps come forward to stop
+        // consuming keys there. Only event package names are read (see ForegroundTracker).
 
         instance = this
-        SpikeHooks.attach(this) // fgomapper: S0 spike, removed in S1
+        keyRouter = KeyRouter(this) // fgomapper: key mapping
 
         super.onServiceConnected()
     }
 
-    // fgomapper: S0-1 spike — see which keys reach the service; S1 replaces this with KeyRouter.
-    override fun onKeyEvent(event: KeyEvent): Boolean {
-        SpikeHooks.onKeyEvent(event)
-        return false
-    }
+    // fgomapper: key mapping
+    private var keyRouter: KeyRouter? = null
+
+    // fgomapper: key mapping
+    override fun onKeyEvent(event: KeyEvent): Boolean = keyRouter?.onKeyEvent(event) ?: false
 
     override fun onUnbind(intent: Intent?): Boolean {
-        SpikeHooks.detach(this) // fgomapper: S0 spike
+        keyRouter?.close() // fgomapper: key mapping
+        keyRouter = null
         Timber.i("Accessibility Service unbind")
         Toast.makeText(this, "FGA Accessibility stopped", Toast.LENGTH_SHORT).show()
         instance = null
@@ -68,6 +67,7 @@ class TapperService : AccessibilityService() {
      * of the FGO APKs.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        event?.let { keyRouter?.onAccessibilityEvent(it) } // fgomapper: foreground + IME tracking
         when (event?.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val foregroundAppName = event.packageName?.toString()
