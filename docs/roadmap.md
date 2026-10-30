@@ -43,7 +43,11 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - The spike results are recorded.
 - `./gradlew test` passes.
 
-**Notes:** —
+**Notes:**
+- Steps 1–5 ✅ 2026-10-30 (`fd94ed0a`…`fe0a4217`): repo built on FGA's history; app id `io.github.fgomapper(.debug)`; farming, OCR, Support assets and CN/TW/KR removed (550 files); `:mapper` added; ABIs arm64-v8a + x86_64; debug APK 103.7 MB. A full build takes 15–24 min on the NTFS drive.
+- Kept FGA files that were edited carry `// fgomapper:` comments. `ScriptsModule` binds a stub `OcrService` (libautomata still injects one). `ScriptManager` is reduced to run state; the play button only resolves the server.
+- Still pointing at FGA (decide in S8): Play Store update check, YouTube/Discord/donate links, root project name, the `ci` build type's extra `armeabi-v7a`.
+- FGA guides in `docs/agents/` still mention Tesseract, CN/TW/KR and entry points. Treat those parts as stale.
 
 ## S1 — Keys → global actions
 

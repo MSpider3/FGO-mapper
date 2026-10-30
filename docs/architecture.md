@@ -41,8 +41,8 @@ There are two Android components, and each has a separate life:
 | Module | Kind | Origin | Contents |
 |---|---|---|---|
 | `:libautomata` | pure Kotlin/JVM | FGA, **unchanged** | `Location`, `Region`, `Size`, `Scale`, `Transformer`, `GameAreaManager`, `ImageMatcher`, `ScreenshotManager`, `Swiper`, `Highlighter`, `Pattern` |
-| `:scripts` | pure Kotlin/JVM | FGA, **trimmed** | `FgoGameAreaManager`, `locations/*`, `Images.kt`, `enums/GameServerEnum.kt`, battle enums. `entrypoints/*` and `modules/*` deleted. |
-| `:mapper` | pure Kotlin/JVM | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `KeyRouterCore` (gating and queue logic, no Android) |
+| `:scripts` | pure Kotlin/JVM | FGA, **trimmed** | `FgoGameAreaManager`, `locations/*` (all kept, for upstream merges), `Images.kt`, `enums/GameServerEnum.kt` (EN/JP only), the enums/models `locations/*` needs, `IScriptMessages`, `FgoAutomataApi`. `entrypoints/*`, `modules/*`, `supportSelection` and OCR deleted. |
+| `:mapper` | pure Kotlin/JVM (`:app` depends on it; it will depend on `:libautomata` + `:scripts` from S2) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `KeyRouterCore` (gating and queue logic, no Android) |
 | `:prefs` | Android lib | FGA, **trimmed** | settings keys (flow-preferences) |
 | `:app` | Android app | FGA + **new** `io.github.fgomapper.*` | services, GL capture, recorder, overlays, Compose UI, Hilt wiring |
 
