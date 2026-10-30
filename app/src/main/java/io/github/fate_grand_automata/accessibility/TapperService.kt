@@ -2,12 +2,14 @@ package io.github.fate_grand_automata.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
+import io.github.fgomapper.spike.SpikeHooks
 import timber.log.Timber
 
 class TapperService : AccessibilityService() {
@@ -31,11 +33,19 @@ class TapperService : AccessibilityService() {
         }
 
         instance = this
+        SpikeHooks.attach(this) // fgomapper: S0 spike, removed in S1
 
         super.onServiceConnected()
     }
 
+    // fgomapper: S0-1 spike — see which keys reach the service; S1 replaces this with KeyRouter.
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        SpikeHooks.onKeyEvent(event)
+        return false
+    }
+
     override fun onUnbind(intent: Intent?): Boolean {
+        SpikeHooks.detach(this) // fgomapper: S0 spike
         Timber.i("Accessibility Service unbind")
         Toast.makeText(this, "FGA Accessibility stopped", Toast.LENGTH_SHORT).show()
         instance = null

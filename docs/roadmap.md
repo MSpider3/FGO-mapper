@@ -48,6 +48,17 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Kept FGA files that were edited carry `// fgomapper:` comments. `ScriptsModule` binds a stub `OcrService` (libautomata still injects one). `ScriptManager` is reduced to run state; the play button only resolves the server.
 - Still pointing at FGA (decide in S8): Play Store update check, YouTube/Discord/donate links, root project name, the `ci` build type's extra `armeabi-v7a`.
 - FGA guides in `docs/agents/` still mention Tesseract, CN/TW/KR and entry points. Treat those parts as stale.
+- Step 6: material3 not pinned yet. BOM gives 1.4.0, which lacks the Expressive components; S3 pins 1.5.x with an ADR (see ui-design.md §1).
+- **Spike results** (debug-only hooks in `io.github.fgomapper.spike`, delete in S1):
+
+| Spike | Result |
+|---|---|
+| Install + enable | ✅ APK installs; `TapperService` binds with capabilities=40 (gestures + key filtering) via `settings put secure` |
+| S0-1 keys → `onKeyEvent` | `adb shell input keyevent` ❌ never reaches the filter. Host keyboard (real keys / `wtype` / `ydotool`): **pending — needs the user's screen unlocked** |
+| S0-2 `dispatchGesture` tap | ✅ `am broadcast -a io.github.fgomapper.SPIKE_TAP --ei x 1656 --ei y 936` opened FGO's MENU; callback `completed` |
+| S0-3 game audio | ✅ static: FGO EN and JP target SDK 36 and don't set `allowAudioPlaybackCapture=false`, so capture is allowed. Live recording check moves to S6 |
+| S0-4 GL fan-out | ✅ `EGL_RECORDABLE_ANDROID` config found; Mesa Intel UHD, `GL_OES_EGL_image_external`; SurfaceTexture updates; one context → ImageReader 30/30 frames + AVC encoder 28 frames. Encoder is **software** (`OMX.google.h264.encoder`): default recording to 720p on Waydroid (S6) |
+
 
 ## S1 — Keys → global actions
 
