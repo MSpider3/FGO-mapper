@@ -94,11 +94,17 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.fate_grand_automata"
+        // fgomapper: own app id so it installs next to FGA; Kotlin packages stay FGA's (ADR-006)
+        applicationId = "io.github.fgomapper"
         minSdk = 24
         targetSdk = 36
         versionCode = System.getenv("FGA_VERSION_CODE")?.toInt() ?: 1
         versionName = System.getenv("FGA_VERSION_NAME") ?: System.getenv("FGA_VERSION_CODE") ?: "0.1.0"
+
+        // fgomapper: Waydroid (x86_64) and phones (arm64) only; drops the 32-bit OpenCV libs
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -119,7 +125,7 @@ android {
     buildTypes {
         getByName("debug") {
             isDebuggable = true
-            applicationIdSuffix = ".test"
+            applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("debug")
         }
         getByName("release") {
