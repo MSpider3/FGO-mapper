@@ -19,7 +19,7 @@ import timber.log.Timber
  * Android side of the key path, owned by TapperService: builds the chord, asks [KeyRouterCore],
  * and hands consumed presses to [MapperWorker].
  */
-class KeyRouter(service: AccessibilityService) {
+class KeyRouter(private val service: AccessibilityService) {
     // TapperService is FGA's and not a Hilt entry point; this avoids touching its declaration.
     @EntryPoint
     @InstallIn(SingletonComponent::class)
@@ -44,6 +44,12 @@ class KeyRouter(service: AccessibilityService) {
         }
         core = KeyRouterCore(keymap)
         worker = MapperWorker(keymap, GestureExecutor(service, deps.preferences(), deps.cutoutManager())) { core.paused }
+        refreshForeground() // FGO may already be in front when the service (re)binds
+    }
+
+    // Window-state events only fire on a change, so also read the active window's package.
+    private fun refreshForeground() {
+        service.rootInActiveWindow?.packageName?.let { foreground.onWindowStateChanged(it.toString()) }
     }
 
     /** Main thread, must return fast: keymap lookups only (ADR-005). */
@@ -69,6 +75,7 @@ class KeyRouter(service: AccessibilityService) {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.let { foreground.onWindowStateChanged(it.toString()) }
         }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) refreshForeground()
         // IME state only matters while FGO is foreground; skip the binder calls otherwise.
         if (foreground.fgoForeground) ime.recheck()
     }

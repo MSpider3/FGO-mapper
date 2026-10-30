@@ -60,7 +60,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S0-4 GL fan-out | ✅ `EGL_RECORDABLE_ANDROID` config found; Mesa Intel UHD, `GL_OES_EGL_image_external`; SurfaceTexture updates; one context → ImageReader 30/30 frames + AVC encoder 28 frames. Encoder is **software** (`OMX.google.h264.encoder`): default recording to 720p on Waydroid (S6) |
 
 
-## S1 — Keys → global actions
+## S1 — Keys → global actions ✅ 2026-10-31
 
 **Do**
 - Update `tapper_service.xml` ([input-and-keymap.md](input-and-keymap.md) section 1).
@@ -75,7 +75,14 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - In another app, keys behave normally.
 - With the IME open, typing works.
 
-**Notes:** —
+**Notes:**
+- Verified on Waydroid with `ydotool` (real keycodes), Waydroid focused:
+  - `Space` on "Please Tap the Screen" → `FgoMapper/Key: SPACE → {"tap":[0,720],"anchor":"center"} screen=global`, `Point(x=0, y=720) CENTER → px Location(x=960, y=520)`; the game advanced to the title.
+  - `PAGE_DOWN` scrolled the Terminal list; `ESCAPE` → back closed the Formation help popup.
+  - In Android Settings, Space/Esc passed through (no key lines; Esc did the normal back), and `FgoMapper/Foreground: fgo=true` on return.
+  - FGO Master Profile → Edit Message: typing `hi there` (with a space) went into the text field, no key lines. Log: `FgoMapper/Ime: visible=true imeWindow=false editableFocus=true` — **on Waydroid there is no IME window; only the editable-focus check detects typing.**
+- Fix found on device: the foreground tracker started as "not FGO" and only changed on a window-state event, so keys passed through when FGO was already in front at service (re)bind. Now seeded from `rootInActiveWindow` at start and refreshed on `TYPE_WINDOWS_CHANGED`.
+
 
 ## S2 — Capture pipeline + classifier + per-screen keymaps
 
