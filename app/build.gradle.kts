@@ -179,6 +179,8 @@ dependencies {
     implementation(project(":libautomata"))
     implementation(project(":scripts"))
     implementation(project(":prefs"))
+    // fgomapper: mapper logic lives in a pure JVM module (ADR-006)
+    implementation(project(":mapper"))
 
 
     implementation(libs.kotlin.stdlib)

@@ -43,5 +43,7 @@ include(":prefs")
 include(":scripts")
 include(":libautomata")
 include(":app")
+// fgomapper: pure JVM mapper logic (ADR-006)
+include(":mapper")
 
 rootProject.name="Fate Grand Automata"
