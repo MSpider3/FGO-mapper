@@ -146,13 +146,7 @@ fun MainScreen(
     val accessibilityServiceStarted by TapperService.serviceStarted
 
     MainScreenContent(
-        navigate = {
-            if (it is MainScreenDestinations.BattleConfigs) {
-                if (vm.ensureRootDir(context, pickDirectory)) {
-                    navigate(it)
-                }
-            } else navigate(it)
-        },
+        navigate = navigate,
         overlayServiceStarted = overlayServiceStarted,
         toggleOverlayService = { toggleOverlayService() },
         accessibilityServiceStarted = accessibilityServiceStarted,
@@ -212,7 +206,6 @@ sealed class MainScreenDestinations {
     object TroubleshootingGuide : MainScreenDestinations()
     object Discord : MainScreenDestinations()
     object Donate : MainScreenDestinations()
-    object BattleConfigs : MainScreenDestinations()
     object MoreOptions : MainScreenDestinations()
     object AccessibilitySettings : MainScreenDestinations()
     object OverlaySettings : MainScreenDestinations()
@@ -269,16 +262,8 @@ private fun MainScreenContent(
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) {
+                    // fgomapper: battle config entry removed with the farming screens
                     Column {
-                        Preference(
-                            title = stringResource(R.string.p_battle_config),
-                            summary = stringResource(R.string.p_battle_config_summary),
-                            icon = icon(R.drawable.ic_formation),
-                            onClick = { navigate(MainScreenDestinations.BattleConfigs) }
-                        )
-
-                        HorizontalDivider()
-
                         languagePref.ListPreference(
                             title = stringResource(R.string.p_app_language),
                             icon = icon(Icons.Default.Language),

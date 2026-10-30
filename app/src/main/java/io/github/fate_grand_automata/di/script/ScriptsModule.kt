@@ -5,17 +5,15 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import io.github.fate_grand_automata.accessibility.AccessibilityGestures
-import io.github.fate_grand_automata.imaging.TesseractOcrService
 import io.github.fate_grand_automata.scripts.FgoAutomataApi
 import io.github.fate_grand_automata.scripts.FgoGameAreaManager
 import io.github.fate_grand_automata.scripts.IFgoAutomataApi
 import io.github.fate_grand_automata.scripts.locations.IScriptAreaTransforms
 import io.github.fate_grand_automata.scripts.locations.ScriptAreaTransforms
-import io.github.fate_grand_automata.scripts.modules.RealSupportScreen
-import io.github.fate_grand_automata.scripts.modules.SupportScreen
 import io.github.lib_automata.GameAreaManager
 import io.github.lib_automata.GestureService
 import io.github.lib_automata.OcrService
+import io.github.lib_automata.Pattern
 import io.github.lib_automata.PlatformImpl
 import io.github.lib_automata.dagger.ScriptScope
 
@@ -30,6 +28,17 @@ abstract class ScriptsModule {
                 gameSizeWithBorders = platformImpl.windowRegion.size,
                 offset = { platformImpl.windowRegion.location }
             )
+
+        // fgomapper: Tesseract is gone; StandardAutomataApi still needs an OcrService, and
+        // nothing in FGO Mapper reads text
+        @ScriptScope
+        @Provides
+        fun provideOcrService(): OcrService = object : OcrService {
+            override fun detectText(pattern: Pattern) =
+                throw UnsupportedOperationException("OCR was removed in FGO Mapper")
+
+            override fun close() = Unit
+        }
     }
 
     @ScriptScope
@@ -43,12 +52,4 @@ abstract class ScriptsModule {
     @ScriptScope
     @Binds
     abstract fun scriptAreaTransforms(scriptAreaTransforms: ScriptAreaTransforms): IScriptAreaTransforms
-
-    @ScriptScope
-    @Binds
-    abstract fun supportScreen(screen: RealSupportScreen): SupportScreen
-
-    @ScriptScope
-    @Binds
-    abstract fun bindOcrService(ocrService: TesseractOcrService): OcrService
 }

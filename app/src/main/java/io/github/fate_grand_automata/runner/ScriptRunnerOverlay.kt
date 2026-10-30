@@ -8,8 +8,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
 import dagger.hilt.android.scopes.ServiceScoped
-import io.github.fate_grand_automata.di.script.ScriptComponentBuilder
-import io.github.fate_grand_automata.prefs.core.CompletedRunsHolder
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.ui.highlight.HighlightManager
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUI
@@ -31,11 +29,9 @@ class ScriptRunnerOverlay @Inject constructor(
     private val windowManager: WindowManager,
     private val highlightManager: HighlightManager,
     private val prefsCore: PrefsCore,
-    private val completedRunsHolder: CompletedRunsHolder,
     private val uiStateHolder: ScriptRunnerUIStateHolder,
     private val scriptManager: ScriptManager,
-    private val screenshotServiceHolder: ScreenshotServiceHolder,
-    private val scriptComponentBuilder: ScriptComponentBuilder
+    private val screenshotServiceHolder: ScreenshotServiceHolder
 ) {
     private val layout: ComposeView
 
@@ -60,7 +56,6 @@ class ScriptRunnerOverlay @Inject constructor(
             ScriptRunnerUI(
                 state = uiStateHolder.uiState,
                 prefsCore = prefsCore,
-                completedRuns = completedRunsHolder.completedRuns,
                 updateState = { act(it) },
                 isRecording = uiStateHolder.isRecording,
                 enabled = uiStateHolder.isPlayButtonEnabled,
@@ -162,7 +157,7 @@ class ScriptRunnerOverlay @Inject constructor(
             ScriptRunnerUIAction.Start -> {
                 if (scriptManager.scriptState is ScriptState.Stopped) {
                     screenshotServiceHolder.screenshotService?.let {
-                        scriptManager.startScript(service, it, scriptComponentBuilder)
+                        scriptManager.startScript()
                     }
                 }
             }
@@ -173,9 +168,8 @@ class ScriptRunnerOverlay @Inject constructor(
                 }
             }
 
-            is ScriptRunnerUIAction.Status -> {
-                scriptManager.showStatus(action.status)
-            }
+            // fgomapper: the only status screen was the farming battle exit dialog
+            is ScriptRunnerUIAction.Status -> Unit
         }
     }
 }

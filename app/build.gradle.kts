@@ -188,11 +188,9 @@ dependencies {
 
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.documentfile)
-    implementation(libs.androidx.constraintlayout)
 
     implementation(libs.opencv)
     alignedLibCxx("${libs.opencv.aligned.libcxx.get()}@aar")
-    implementation(libs.tesseract4android)
 
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.lifecycle.viewmodel.savedstate)
@@ -229,10 +227,7 @@ dependencies {
     implementation(libs.accompanist.permissions)
 
     implementation(libs.google.android.play.update.ktx)
-    implementation(libs.coil)
-    implementation(libs.coil.gif)
-
-    implementation(libs.reorderable)
+    // fgomapper: tesseract4android, coil, reorderable and constraintlayout removed with the farming UI
 
     testImplementation(platform(libs.junit.bom)) {
         because("kotlin-test comes with conflicting junit versions")
@@ -243,18 +238,5 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-
-    val supportAssets = layout.projectDirectory.dir("src/main/assets/Support")
-
-    /*
-     * Assets are not on the unit test classpath, and relying on the working directory breaks
-     * as soon as the test is run from the IDE instead of Gradle.
-     */
-    systemProperty("fga.supportAssets", supportAssets.asFile.path)
-
-    /*
-     * Triggers the task when the support assets change, so that the system property above is always
-     * up to date.
-     */
-    inputs.dir(supportAssets).withPathSensitivity(PathSensitivity.RELATIVE)
+    // fgomapper: the Support assets the old test read are deleted
 }

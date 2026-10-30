@@ -11,14 +11,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,25 +25,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.prefs.core.PrefsCore
-import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.ui.FGATheme
 import io.github.fate_grand_automata.ui.prefs.remember
-import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun ScriptRunnerUI(
     state: ScriptRunnerUIState,
     prefsCore: PrefsCore,
-    completedRuns: StateFlow<Int>,
     updateState: (ScriptRunnerUIAction) -> Unit,
     onDrag: (Float, Float) -> Unit,
     enabled: Boolean,
     isRecording: Boolean
 ) {
     val hidePlayButton by prefsCore.hidePlayButton.remember()
-    val script by prefsCore.scriptMode.remember()
-
-    val completedRunsCount by completedRuns.collectAsState()
+    // fgomapper: script mode and completed-runs badge removed with the farming scripts
 
     FGATheme(
         darkTheme = true,
@@ -68,7 +60,7 @@ fun ScriptRunnerUI(
                 color = when (state) {
                     ScriptRunnerUIState.Running ->
                         MaterialTheme.colorScheme.surface.copy(
-                            alpha = if (hidePlayButton && script == ScriptModeEnum.Battle) 0f else 0.5f
+                            alpha = if (hidePlayButton) 0f else 0.5f
                         )
                     else -> MaterialTheme.colorScheme.surface
                 },
@@ -76,7 +68,7 @@ fun ScriptRunnerUI(
                     ScriptRunnerUIState.Running -> {
                         val color = if (isRecording) MaterialTheme.colorScheme.error else Color.White
                         color.copy(
-                            alpha = if (hidePlayButton && script == ScriptModeEnum.Battle) 0f else 0.5f
+                            alpha = if (hidePlayButton) 0f else 0.5f
                         )
                     }
                     else -> Color.White
@@ -96,20 +88,7 @@ fun ScriptRunnerUI(
                 modifier = dragModifier
             ) {
                 BadgedBox(
-                    badge = {
-                        if (script == ScriptModeEnum.Battle && state == ScriptRunnerUIState.Running) {
-                            Badge(
-                                containerColor = Color.Transparent,
-                                contentColor = Color(0xFFA6EEFF),
-                                modifier = Modifier.offset(x = 8.dp)
-                            ) {
-                                Text(
-                                    text = "$completedRunsCount",
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    },
+                    badge = {},
                     modifier = Modifier.padding(18.dp, 10.dp)
                 ) {
                     Icon(

@@ -13,9 +13,7 @@ sealed class GameServer constructor(val simple: String, val betterFgo: Boolean =
         object BetterFGO : Jp(true)
     }
 
-    object Cn : GameServer("Cn")
-    object Tw : GameServer("Tw")
-    object Kr : GameServer("Kr")
+    // fgomapper: CN, TW and KR removed, FGO Mapper is EN + JP only
 
     fun serialize(): String = simple + (if (betterFgo) betterFgoSuffix else "")
 
@@ -36,29 +34,14 @@ object GameServers {
         GameServer.En.Original,
         GameServer.En.BetterFGO,
         GameServer.Jp.Original,
-        GameServer.Jp.BetterFGO,
-        GameServer.Cn,
-        GameServer.Tw,
-        GameServer.Kr
+        GameServer.Jp.BetterFGO
     )
 
     private val packagesByServer = mapOf(
         GameServer.En.Original to listOf("com.aniplex.fategrandorder.en"),
         GameServer.En.BetterFGO to listOf("io.rayshift.betterfgo.en"),
         GameServer.Jp.Original to listOf("com.aniplex.fategrandorder"),
-        GameServer.Jp.BetterFGO to listOf("io.rayshift.betterfgo"),
-        GameServer.Cn to listOf(
-            "com.bilibili.fatego",
-            "com.bilibili.fatego.sharejoy",
-            "com.bilibili.fgo.mi", // Xiaomi
-            "com.bilibili.fgo.uc", // 9Game / UC
-            "com.bilibili.fgo.vivo",
-            "com.bilibili.fgo.m4399",
-            "com.tencent.tmgp.fgo", // Tencent MyApp
-            "com.bilibili.uo.fatego" // migration server
-        ),
-        GameServer.Tw to listOf("com.komoe.fgomycard", "com.xiaomeng.fategrandorder"),
-        GameServer.Kr to listOf("com.netmarble.fgok")
+        GameServer.Jp.BetterFGO to listOf("io.rayshift.betterfgo")
     )
 
     val packageNames = packagesByServer

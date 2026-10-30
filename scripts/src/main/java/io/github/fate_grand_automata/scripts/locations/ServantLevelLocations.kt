@@ -9,17 +9,10 @@ class ServantLevelLocations @Inject constructor(
     scriptAreaTransforms: IScriptAreaTransforms
 ) : IScriptAreaTransforms by scriptAreaTransforms {
 
-    val emberConfirmationDialogRegion = when (gameServer) {
-        is GameServer.Tw -> Region(338, 1229, 130, 70).xFromCenter()
-        else -> Region(250, 1204, 300, 116).xFromCenter()
-    }
+    // fgomapper: TW branches removed with the TW server
+    val emberConfirmationDialogRegion = Region(250, 1204, 300, 116).xFromCenter()
 
-    val servantAutoSelectRegion = when (gameServer) {
-        // TW doesn't have the automatic autofill yet
-        // Also, its templates fill the whole button, so the region needs margin around it to still match when the button is shifted slightly
-        is GameServer.Tw -> Region(1022, 0, 258, 73).xFromCenter().copy(y = if (isWide) 258 else 298)
-        else -> Region(742, 0, 304, 72).xFromCenter().copy(y = if (isWide) 268 else 308)
-    }
+    val servantAutoSelectRegion = Region(742, 0, 304, 72).xFromCenter().copy(y = if (isWide) 268 else 308)
 
     val emptyEmberOrQPDialogRegion =
         Region(-113, 1086, 224, 76).xFromCenter()
@@ -36,11 +29,7 @@ class ServantLevelLocations @Inject constructor(
             true -> Region(687, 1013, 47, 115).xFromCenter()
             false -> Region(687, 1058, 47, 115).xFromCenter()
         }
-        // CN, TW, KR
-        else -> when(isWide){
-            true -> Region(774, 1013, 50, 114).xFromCenter()
-            false -> Region(774, 1058, 50, 114).xFromCenter()
-        }
+        // fgomapper: CN/TW/KR branch removed, En and Jp are the only servers left
     }
 
     val autoSelectMinEmberLowQPRegion = Region(339, 1092, 128, 66).xFromCenter()

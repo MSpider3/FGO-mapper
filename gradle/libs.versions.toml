@@ -1,7 +1,6 @@
 [versions]
 appcompat_version = "1.8.0"
 assertk_version = "0.28.1"
-constraintlayout_version = "2.2.2"
 core_ktx_version = "1.19.0"
 documentfile_version = "1.1.0"
 flow_preferences_version = "1.9.1"
@@ -31,15 +30,12 @@ opencv_version = "4.11.0"
 opencv_aligned_libcxx_version = "4.14.0"
 nav3_core_version = "1.1.7"
 
-reorderable_version = "3.1.0"
-tesseract4android_version = "4.9.0"
 
 timber_version = "5.0.1"
 
 compose_bom_version = "2026.08.00"
 
 
-coil_version = "3.6.3"
 junit_bom_version = "6.1.3"
 
 
@@ -50,8 +46,7 @@ kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test" }
 # :app has no Kotlin plugin to pick the test framework variant, so it names one explicitly
 kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin_version" }
 
-# Serialization: `-core` carries @Serializable and the generated serializers, `-json` the JSON format
-kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx_serialization_version" }
+# Serialization: the JSON format (pulls in -core with @Serializable)
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx_serialization_version" }
 
 fredporciuncula-flow-preferences = { module = "com.fredporciuncula:flow-preferences", version.ref = "flow_preferences_version" }
@@ -88,11 +83,9 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat_version" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core_ktx_version" }
 androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile_version" }
-androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout_version" }
 
 opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv_version" }
 opencv-aligned-libcxx = { group = "org.opencv", name = "opencv", version.ref = "opencv_aligned_libcxx_version" }
-tesseract4android = { module = "cz.adaptech.tesseract4android:tesseract4android", version.ref = "tesseract4android_version" }
 
 junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit_bom_version" }
 
@@ -106,11 +99,6 @@ compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 compose-material3-window-size = { group = "androidx.compose.material3", name = "material3-window-size-class" }
 compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
-
-reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable_version" }
-
-coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil_version" }
-coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil_version" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp_version" }

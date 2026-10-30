@@ -11,7 +11,6 @@ import io.github.fate_grand_automata.runner.ScriptRunnerNotification
 import io.github.fate_grand_automata.scripts.IScriptMessages
 import io.github.fate_grand_automata.scripts.ScriptLog
 import io.github.fate_grand_automata.scripts.ScriptNotify
-import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.time.DurationUnit
@@ -19,8 +18,7 @@ import kotlin.time.DurationUnit
 @ServiceScoped
 class ScriptMessages @Inject constructor(
     service: Service,
-    private val notification: ScriptRunnerNotification,
-    private val prefs: IPreferences
+    private val notification: ScriptRunnerNotification
 ) : IScriptMessages {
     private val context: Context = service
 
@@ -129,48 +127,13 @@ class ScriptMessages @Inject constructor(
                 )
             }
 
-            is ScriptNotify.BetweenRuns -> {
-                val msg = makeRefillAndRunsMessage(
-                    timesRefilled = action.refills,
-                    timesRan = action.runs,
-                    ceDropCount = action.ceDrops
-                )
+            // fgomapper: refill/run limits lived in the deleted battle configs
+            is ScriptNotify.BetweenRuns -> Timber.d("Runs: ${action.runs}, refills: ${action.refills}, CE drops: ${action.ceDrops}")
 
-                toast(msg)
-            }
             is ScriptNotify.BondLevelUp -> {
                 notify(
                     context.getString(R.string.bond_level_up)
                 )
             }
         }
-
-    private fun makeRefillAndRunsMessage(
-        timesRan: Int,
-        timesRefilled: Int,
-        ceDropCount: Int
-    ) = buildString {
-        val perServerConfigPref = prefs.selectedServerConfigPref
-
-        if (perServerConfigPref.shouldLimitRuns && perServerConfigPref.limitRuns > 0) {
-            appendLine(
-                context.getString(R.string.times_ran_out_of, timesRan, perServerConfigPref.limitRuns)
-            )
-        }
-
-        if (ceDropCount > 0) {
-            appendLine(
-                context.getString(R.string.ces_dropped, ceDropCount)
-            )
-        }
-
-        if (perServerConfigPref.resources.isNotEmpty()) {
-            val refillRepetitions = perServerConfigPref.currentAppleCount
-            if (refillRepetitions > 0) {
-                appendLine(
-                    context.getString(R.string.refills_used_out_of, timesRefilled, refillRepetitions)
-                )
-            }
-        }
-    }.trimEnd()
 }

@@ -17,28 +17,16 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.ui.FgaScreen
 import io.github.fate_grand_automata.ui.LocalNavigateBack
-import io.github.fate_grand_automata.ui.battle_config_item.BattleConfigDestination
-import io.github.fate_grand_automata.ui.battle_config_item.BattleConfigScreen
-import io.github.fate_grand_automata.ui.battle_config_item.BattleConfigScreenViewModel
-import io.github.fate_grand_automata.ui.battle_config_list.BattleConfigListScreen
-import io.github.fate_grand_automata.ui.card_priority.CardPriorityScreen
-import io.github.fate_grand_automata.ui.card_priority.CardPriorityViewModel
 import io.github.fate_grand_automata.ui.fine_tune.FineTuneScreen
 import io.github.fate_grand_automata.ui.more.MoreOptionsScreen
 import io.github.fate_grand_automata.ui.onboarding.OnboardingScreen
 import io.github.fate_grand_automata.ui.openLinkIntent
-import io.github.fate_grand_automata.ui.pref_support.PreferredSupportScreen
-import io.github.fate_grand_automata.ui.pref_support.PreferredSupportViewModel
-import io.github.fate_grand_automata.ui.pref_support.SupportViewModel
-import io.github.fate_grand_automata.ui.skill_maker.SkillMakerActivity
-import io.github.fate_grand_automata.ui.spam.SpamScreen
-import io.github.fate_grand_automata.ui.spam.SpamScreenViewModel
 import androidx.core.net.toUri
 
+// fgomapper: farming screens (battle configs, card priority, support, spam, skill maker) removed
 @Composable
 fun FgaApp(
-    vm: MainScreenViewModel,
-    supportVm: SupportViewModel
+    vm: MainScreenViewModel
 ) {
     val context = LocalContext.current
     val backStack = rememberNavBackStack(
@@ -93,10 +81,6 @@ fun FgaApp(
                                         context.startActivity(intent)
                                     }
 
-                                    MainScreenDestinations.BattleConfigs -> {
-                                        backStack.add(Route.BattleConfigList)
-                                    }
-
                                     MainScreenDestinations.MoreOptions -> {
                                         backStack.add(Route.MoreOptions)
                                     }
@@ -139,12 +123,6 @@ fun FgaApp(
                             }
                         )
                     }
-                    entry<Route.BattleConfigList> {
-                        BattleConfigListScreen(
-                            vm = hiltViewModel(),
-                            navigate = { backStack.add(Route.BattleConfigItem(it)) }
-                        )
-                    }
                     entry<Route.MoreOptions> {
                         MoreOptionsScreen(
                             vm = hiltViewModel(),
@@ -154,69 +132,6 @@ fun FgaApp(
                     entry<Route.FineTune> {
                         FineTuneScreen(
                             vm = hiltViewModel()
-                        )
-                    }
-                    entry<Route.BattleConfigItem> { key ->
-                        val id = key.id
-
-                        BattleConfigScreen(
-                            vm = hiltViewModel<BattleConfigScreenViewModel, BattleConfigScreenViewModel.Factory>(
-                                creationCallback = { it.create(id) }
-                            ),
-                            navigate = {
-                                when (it) {
-                                    BattleConfigDestination.Back -> backStack.removeLastOrNull()
-                                    BattleConfigDestination.CardPriority ->
-                                        backStack.add(Route.CardPriority(id))
-
-                                    is BattleConfigDestination.Other -> {
-                                        // replaces the current battle config screen with another one,
-                                        // discarding any of its child screens (Card Priority, etc.)
-                                        val listIndex =
-                                            backStack.indexOfLast { it is Route.BattleConfigList }
-                                        check(listIndex >= 0) {
-                                            "Route.BattleConfigList not found below $it on the back stack"
-                                        }
-                                        backStack.subList(listIndex + 1, backStack.size).clear()
-                                        backStack.add(Route.BattleConfigItem(it.id))
-                                    }
-
-                                    BattleConfigDestination.PreferredSupport ->
-                                        backStack.add(Route.PreferredSupport(id))
-
-                                    BattleConfigDestination.SkillMaker -> {
-                                        val intent = Intent(context, SkillMakerActivity::class.java).apply {
-                                            putExtra(Route.BattleConfig.idArg, id)
-                                        }
-
-                                        context.startActivity(intent)
-                                    }
-
-                                    BattleConfigDestination.Spam -> backStack.add(Route.Spam(id))
-                                }
-                            }
-                        )
-                    }
-                    entry<Route.CardPriority> { key ->
-                        CardPriorityScreen(
-                            vm = hiltViewModel<CardPriorityViewModel, CardPriorityViewModel.Factory>(
-                                creationCallback = { it.create(key.id) }
-                            )
-                        )
-                    }
-                    entry<Route.PreferredSupport> { key ->
-                        PreferredSupportScreen(
-                            vm = hiltViewModel<PreferredSupportViewModel, PreferredSupportViewModel.Factory>(
-                                creationCallback = { it.create(key.id) }
-                            ),
-                            supportVm = supportVm
-                        )
-                    }
-                    entry<Route.Spam> { key ->
-                        SpamScreen(
-                            vm = hiltViewModel<SpamScreenViewModel, SpamScreenViewModel.Factory>(
-                                creationCallback = { it.create(key.id) }
-                            )
                         )
                     }
                 }

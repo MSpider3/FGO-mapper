@@ -1,6 +1,5 @@
 package io.github.fate_grand_automata.scripts.locations
 
-import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.models.CommandCard
 import io.github.lib_automata.Location
 import io.github.lib_automata.Region
@@ -26,8 +25,8 @@ class AttackScreenLocations @Inject constructor(
         CommandCard.NP.C -> Location(460, 400)
     }.xFromCenter()
 
-    private val faceCardDeltaY =
-        Location(0, if (gameServer == GameServer.Cn && isWide) -42 else 0)
+    // fgomapper: the CN-only wide-screen offset is gone with the CN server
+    private val faceCardDeltaY = Location(0, 0)
 
     fun affinityRegion(card: CommandCard.Face) = when (card) {
         CommandCard.Face.A -> -985

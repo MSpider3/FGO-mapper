@@ -21,7 +21,6 @@ import com.google.android.play.core.ktx.isFlexibleUpdateAllowed
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.prefs.core.PrefsCore
-import io.github.fate_grand_automata.ui.pref_support.SupportViewModel
 import io.github.fate_grand_automata.util.CutoutManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -38,7 +37,6 @@ class MainActivity : AppCompatActivity() {
     lateinit var prefsCore: PrefsCore
 
     val vm: MainScreenViewModel by viewModels()
-    val supportVm: SupportViewModel by viewModels()
 
     private lateinit var appUpdateManager: AppUpdateManager
     private val updateRequestCode = 200
@@ -52,10 +50,8 @@ class MainActivity : AppCompatActivity() {
         checkForAppUpdates()
 
         setContent {
-            FgaApp(
-                vm = vm,
-                supportVm = supportVm
-            )
+            // fgomapper: the support image view model went with the farming screens
+            FgaApp(vm = vm)
         }
     }
 

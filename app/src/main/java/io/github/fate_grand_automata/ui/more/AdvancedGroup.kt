@@ -118,13 +118,7 @@ fun LazyListScope.advancedGroup(
         }
     }
 
-    item {
-        prefs.stageCounterNew.SwitchPreference(
-            title = stringResource(R.string.p_thresholded_stage_counter),
-            icon = icon(R.drawable.ic_counter)
-        )
-    }
-
+    // fgomapper: battle-only "thresholded stage counter" switch removed
     item {
         prefs.checkForUpdates.SwitchPreference(
             title = stringResource(R.string.p_check_for_updates),

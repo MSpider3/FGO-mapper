@@ -5,20 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** The destinations of the [FgaApp] navigation graph. */
 sealed interface Route : NavKey {
-    /**
-     * The screens that edit one battle config.
-     *
-     * [BattleConfig.idArg] also names the `Intent` extra `SkillMakerActivity` is launched with,
-     * since that's a separate Activity outside the nav graph.
-     */
-    sealed interface BattleConfig : Route {
-        val id: String
-
-        companion object {
-            const val idArg = "id"
-        }
-    }
-
+    // fgomapper: battle config, card priority, preferred support and spam routes removed
     @Serializable
     data object Home : Route
 
@@ -26,23 +13,8 @@ sealed interface Route : NavKey {
     data object Onboarding : Route
 
     @Serializable
-    data object BattleConfigList : Route
-
-    @Serializable
     data object MoreOptions : Route
 
     @Serializable
     data object FineTune : Route
-
-    @Serializable
-    data class BattleConfigItem(override val id: String) : BattleConfig
-
-    @Serializable
-    data class CardPriority(override val id: String) : BattleConfig
-
-    @Serializable
-    data class PreferredSupport(override val id: String) : BattleConfig
-
-    @Serializable
-    data class Spam(override val id: String) : BattleConfig
 }

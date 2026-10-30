@@ -3,7 +3,6 @@ package io.github.fate_grand_automata.ui.onboarding
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -20,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,9 +37,6 @@ import io.github.fate_grand_automata.ui.Heading
 import io.github.fate_grand_automata.ui.openLinkIntent
 import io.github.fate_grand_automata.ui.prefs.LanguagePref
 import io.github.fate_grand_automata.util.OpenDocTreePersistable
-import io.github.fate_grand_automata.util.SupportImageExtractor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 abstract class OnboardingItem(val vm: OnboardingViewModel, val canSkip: Boolean = false) {
@@ -137,7 +132,7 @@ fun LocaleDropdownMenu() {
 
 class PickDirectory(vm: OnboardingViewModel) : OnboardingItem(vm) {
     override fun shouldSkip(): Boolean {
-        return vm.prefsCore.dirRoot.get().isNotBlank() && !vm.storageProvider.shouldExtractSupportImages
+        return vm.prefsCore.dirRoot.get().isNotBlank()
     }
 
     @Composable
@@ -149,23 +144,11 @@ class PickDirectory(vm: OnboardingViewModel) : OnboardingItem(vm) {
             style = MaterialTheme.typography.bodyLarge
         )
 
-        val context = LocalContext.current
-        val scope = rememberCoroutineScope()
-
+        // fgomapper: no support images to extract into the folder any more
         val dirPicker = rememberLauncherForActivityResult(OpenDocTreePersistable()) {
             if (it != null) {
                 vm.storageProvider.setRoot(it)
-                scope.launch(Dispatchers.IO) {
-                    if (vm.storageProvider.shouldExtractSupportImages) {
-                        scope.launch(Dispatchers.Main) {
-                            // Toast needs to happen in the UI thread
-                            val msg = context.getString(R.string.support_imgs_extracting)
-                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                        }
-                        SupportImageExtractor(context, vm.storageProvider).extract()
-                    }
-                    onFinished()
-                }
+                onFinished()
             }
         }
         OutlinedButton(
