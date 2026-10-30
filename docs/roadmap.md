@@ -1,0 +1,166 @@
+# Roadmap
+
+Build in thin slices. Each slice is demoable on Waydroid before the next one starts. **Agents:** when you finish a slice, tick it, fill in "Notes", and fix any doc that turned out wrong.
+
+Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
+
+| # | Slice | Status |
+|---|---|---|
+| S0 | Fork, trim, spikes | ⬜ |
+| S1 | Keys → global actions | ⬜ |
+| S2 | Capture pipeline + screen classifier + per-screen keymaps | ⬜ |
+| S3 | Overlay: bubble, labels, toolbar | ⬜ |
+| S4 | Keyboard scrolling | ⬜ |
+| S5 | Keymap editing (overlay + app) + import/export | ⬜ |
+| S6 | Recording | ⬜ |
+| S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
+| S8 | App UI polish, setup flow, release build | ⬜ |
+
+---
+
+## S0 — Fork, trim, spikes
+
+**Do**
+1. Fork FGA into this repo:
+   - `git clone https://github.com/Fate-Grand-Automata/FGA.git` into a temp dir.
+   - Move its contents into the repo root, keeping our `AGENTS.md`, `CLAUDE.md`, `README.md`, `SPEC.md`, `RESEARCH.md` and `docs/`.
+   - `git init` if needed, commit "S0: import FGA <commit-sha>".
+   - `git remote add upstream https://github.com/Fate-Grand-Automata/FGA.git`.
+2. Rename the `applicationId` to `io.github.fgomapper` (debug suffix `.debug`) and the app name to "FGO Mapper". **Don't** rename the Kotlin packages ([ADR-006](decisions.md)).
+3. Delete the farming code:
+   - `scripts/entrypoints/*`, `scripts/modules/*`, support selection, OCR + `tessdata`
+   - `assets/{Cn,Tw,Kr,Support}`
+   - farming UI screens and their prefs
+   - Fix the compile until `:app:assembleDebug` passes.
+4. Add the empty `:mapper` JVM module with one passing test.
+5. Make sure the build produces `arm64-v8a` and `x86_64` (ABI filters).
+6. Pin the material3 (Expressive) version and record it in [ui-design.md](ui-design.md) section 1.
+7. Run spikes S0-1 to S0-4 ([waydroid-dev.md](waydroid-dev.md) section 5) and record the results below.
+
+**Done when**
+- The APK installs on Waydroid.
+- FGA's accessibility service can be enabled.
+- The spike results are recorded.
+- `./gradlew test` passes.
+
+**Notes:** —
+
+## S1 — Keys → global actions
+
+**Do**
+- Update `tapper_service.xml` ([input-and-keymap.md](input-and-keymap.md) section 1).
+- In `:mapper`: `KeyChord`, `Action`, `Keymap`, the JSON codec, `KeyRouterCore.shouldConsume` and `resolve`.
+- In `:app`: `KeyRouter` adapter, `ForegroundTracker`, `ImeWatcher`, `GestureExecutor` (wrapping FGA `AccessibilityGestures`), `MapperWorker`.
+- `assets/keymaps/default.json` with the `global` section only.
+
+**Tests:** codec round trip and rejections, gate truth table, resolve order.
+
+**Done when**
+- In FGO, `Space` advances tutorial text and `Esc` triggers back.
+- In another app, keys behave normally.
+- With the IME open, typing works.
+
+**Notes:** —
+
+## S2 — Capture pipeline + classifier + per-screen keymaps
+
+**Do**
+- `CaptureService` (from FGA's `ScriptRunnerService`) with the consent activity.
+- `EglCore`, `FullFrameRect`, `GlFanout` → ImageReader only (no encoder yet).
+- An adapter so FGA's `ScreenshotService` reads from it.
+- `ScreenClassifier` with the screens from [screen-detection.md](screen-detection.md) section 2.
+- `RefResolver`, the full default keymap and the stale-frame logic.
+- Delete FGA's `MediaProjectionScreenshotService` and `MediaProjectionRecording`.
+
+**Tests:** `ScreenClassifierTest` (instrumented) on the reference PNGs; resolve with refs (JVM, with fake locations).
+
+**Done when**
+- In a tutorial battle: `1` fires skill A1, `Enter` opens cards, `1`–`5` pick cards, and `1` on the target picker picks servant A.
+- The log shows classification ≤ 30 ms.
+
+**Notes:** —
+
+## S3 — Overlay
+
+**Do**
+- Bubble, label layer and toolbar per [ui-design.md](ui-design.md) section 4, all `TYPE_ACCESSIBILITY_OVERLAY`.
+- The 330 ms refresh loop while labels are visible.
+- The screen-name pill.
+
+**Done when**
+- `F1` and a bubble tap toggle the keycaps on battle and cards.
+- Keycaps sit on their buttons and change when the screen changes.
+
+**Notes:** —
+
+## S4 — Keyboard scrolling
+
+**Do:** the swipe action via FGA `swipe8`, the repeat throttle (400 ms), and the `support` override with `support.list.swipe`.
+
+**Done when:** `PgDn` and `↓` scroll the support list and the servant list without fling overshoot, and holding the key keeps scrolling.
+
+**Notes:** —
+
+## S5 — Keymap editing
+
+**Do**
+- Overlay edit mode ([ui-design.md](ui-design.md) section 4.4).
+- The app Keymaps screens and binding sheet (section 3.3).
+- `KeymapRepository` with atomic writes (temp file + rename).
+- Import, export and reset.
+
+**Done when**
+- A binding added in game survives an app restart.
+- Export → reset → import restores it.
+
+**Notes:** —
+
+## S6 — Recording
+
+**Do**
+- Encoder target in `GlFanout`.
+- `Recorder` (AVC + AAC + `MuxerSink`) with frame pacing.
+- MediaStore output.
+- Hooks for `F9`, the toolbar and Home.
+- Recordings screen ([ui-design.md](ui-design.md) section 3.4).
+
+**Done when**
+- The 5-minute recording test passes on Waydroid ([waydroid-dev.md](waydroid-dev.md) section 7, #7 and #8).
+- Recording + detection run together on an **Android 14+ emulator** (AVD, API 34/35) with no `SecurityException`.
+
+**Notes:** —
+
+## S7 — Playthrough capture
+
+**Do**
+- The new EN and JP guest accounts walk-through ([waydroid-dev.md](waydroid-dev.md) section 6).
+- Capture reference PNGs for every screen.
+- Add any missing templates.
+- Add `support` and `quest_menu` bindings.
+- Run the alignment check on both servers.
+
+**Done when:** manual test plan #1–#6 pass on EN and JP.
+
+**Notes:** —
+
+## S8 — Polish and release
+
+**Do**
+- Setup checklist and Home per [ui-design.md](ui-design.md) section 3.
+- Settings.
+- About/licenses.
+- R8 release build signed with a local keystore (not committed).
+- README screenshots.
+
+**Done when:** the full manual test plan passes on both servers, and SPEC section 6 acceptance criteria 1–7 are met.
+
+**Notes:** —
+
+---
+
+## Later (not v1)
+
+- Mouse-wheel scrolling (needs `onMotionEvent`, API 34+, so not on Waydroid 13).
+- Gamepad support.
+- Hiding the overlay from full-screen recordings.
+- Upstreaming the key-mapping layer to FGA as an optional feature.

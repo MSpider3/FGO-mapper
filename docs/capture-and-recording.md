@@ -1,0 +1,75 @@
+# Capture & Recording
+
+One design for every Android version: **one consent, one `MediaProjection`, one `VirtualDisplay`.** The GPU copies each frame to the detection buffer and, while recording, to the video encoder. See [ADR-004](decisions.md).
+
+## 1. Why not FGA's approach
+
+FGA creates its detection display and, for recording, a **second** `VirtualDisplay` on the same projection (`imaging/MediaProjectionRecording.kt`).
+- On Android 14+, a second `createVirtualDisplay()` call, or reusing the consent Intent, throws `SecurityException` ([Android docs](https://developer.android.com/media/grow/media-projection)).
+- A second consent doesn't help, because a new projection stops the old one.
+
+So FGA's recording is not carried over. Its detection-capture code (`MediaProjectionScreenshotService`) is replaced by the pipeline below, which still hands FGA's `ScreenshotService` interface the same grayscale `Mat`s.
+
+## 2. Pipeline
+
+```
+MediaProjection
+   └─ createVirtualDisplay(W×H native, flags AUTO_MIRROR)  ← exactly once
+        └─ Surface( SurfaceTexture(oesTex) )               ← GlThread owns EGL context
+              onFrameAvailable → updateTexImage()
+                 ├─ draw → EGLSurface(ImageReader.surface)  [detection, ~1280×720, ≤10 fps]
+                 └─ draw → EGLSurface(encoder.inputSurface) [only while recording, every frame]
+                            eglPresentationTimeANDROID(surfaceTexture.timestamp)
+```
+
+| Part | Details |
+|---|---|
+| `EglCore` | EGL14 display + GLES 2.0 context, `EGL_RECORDABLE_ANDROID` config (needed for encoder surfaces). Port the well-known Grafika `EglCore` / `WindowSurface` pattern (Apache-2.0). There's no library for this. |
+| `FullFrameRect` | one external-OES shader that draws the texture with `SurfaceTexture.getTransformMatrix`, plus a viewport per target. Scaling to the detection size is free on the GPU. |
+| Detection target | `ImageReader(w, h, RGBA_8888, 2)`, where `w×h` = FGA image size (game-area height 720). It draws **at most every 100 ms**; classifier pulls use `acquireLatestImage()`. If nothing new has been drawn, it returns `null`, which means "unchanged" (FGA semantics kept). |
+| Encoder target | `MediaCodec` `video/avc`, `COLOR_FormatSurface`, `createInputSurface()`. It draws every frame while recording. |
+| Size changes | rotation, or single-app capture on 14+, via `MediaProjection.Callback.onCapturedContentResize(w,h)`: `virtualDisplay.resize(w,h,dpi)` and `surfaceTexture.setDefaultBufferSize(w,h)`. Detection recomputes the game area. A size change **during recording** is letterboxed into the fixed encoder size. The encoder is never recreated mid-file. |
+
+**Frame pacing:** a VirtualDisplay only produces frames when the screen changes. For constant-frame-rate video, `GlThread` re-draws the last texture to the encoder when no new frame has come for one frame interval (33 ms at 30 fps), with an incremented timestamp. A still screen therefore records as a still video and not a frozen timestamp gap, which some players handle badly.
+
+## 3. Recorder
+
+| Part | Details |
+|---|---|
+| Video | `MediaCodec` AVC, async callback mode. Defaults: 1080p (scaled to fit, even dimensions), 30 fps, 8 Mbps, I-frame every 2 s. Options: 720p / 1080p / native; 30 / 60 fps. |
+| Size check | before `configure`, check `MediaCodecInfo.VideoCapabilities.isSizeSupported` and `areSizeAndRateSupported`. Fall back 1080p → 720p, then fail with a toast. |
+| Audio (API 29+) | `AudioRecord` with `AudioPlaybackCaptureConfiguration(projection).addMatchingUsage(USAGE_GAME).addMatchingUsage(USAGE_MEDIA)`, 48 kHz stereo PCM 16 → `MediaCodec` AAC-LC 128 kbps. Needs `RECORD_AUDIO`. If FGO opts out of capture, or the API is below 29, record video only and show a snackbar saying so. |
+| Mux | `MediaMuxer` MP4. A thread-safe `MuxerSink` starts the muxer once **both** tracks have been added (or only video, when audio is off), and drops samples that arrive before start. |
+| File | `MediaStore.Video` insert with `IS_PENDING=1` → write → `IS_PENDING=0`. Path `Movies/FGO Mapper/FGO_<EN|JP>_<yyyyMMdd_HHmmss>.mp4`. API 24–28: `WRITE_EXTERNAL_STORAGE` and the legacy path. |
+| Stop | signal end of stream on the encoder, drain it, stop the muxer, clear the pending flag. If the projection stops, the same path runs from `onStop`. |
+
+## 4. Consent and service rules (all versions, required on 14+)
+
+1. Ask consent with `createScreenCaptureIntent()` **each session**. Never store the Intent for reuse.
+2. Start `CaptureService` with `startForeground(…, FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)` **after** consent and **before** `getMediaProjection()`.
+3. Call `registerCallback(callback, handler)` **before** `createVirtualDisplay()`; this is required on 14+.
+4. Call `createVirtualDisplay()` exactly once. Resize; never recreate.
+5. When the user stops sharing (status-bar chip on 14+/15+), `onStop` → finish the file, release EGL, `stopSelf()`.
+
+## 5. What ends up in the video
+
+| User's choice (14+ dialog) | Recorded | Overlays in video |
+|---|---|---|
+| Entire screen (and all versions < 14) | everything | bubble and labels, **if visible** |
+| A single app → FGO | FGO only | none |
+
+The UI recommends single-app capture on 14+ when the user wants clean videos. Below 14, hide the labels (`F1`) before recording. Hiding the overlay from a full-screen capture is a non-goal.
+
+## 6. Waydroid notes
+
+- GLES on Waydroid runs on the host GPU through Mesa. External-OES textures and `EGL_RECORDABLE_ANDROID` must be checked in **spike S0-4**.
+- The video encoder is probably software (`c2.android.avc.encoder`). 1080p30 should hold on a modern x86 CPU. If S6 measures dropped frames, the default for Waydroid becomes 720p.
+
+## 7. Tests
+
+| Test | Kind |
+|---|---|
+| `MuxerSink` starts only after all tracks are added and drops early samples | JVM unit (fake codec buffers) |
+| record 10 s → file exists, `MediaMetadataRetriever` reports duration ≥ 9.5 s, has video track (+ audio when on) | instrumented on Waydroid |
+| classifier still answers during recording (classify call ≤ 30 ms) | instrumented |
+| projection `onStop` mid-recording leaves a playable file | instrumented (call `projection.stop()`) |

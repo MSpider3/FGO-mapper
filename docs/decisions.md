@@ -1,0 +1,136 @@
+# Decisions (ADRs)
+
+Each entry is final until a later ADR replaces it. To change a decision, add a new ADR that says "Supersedes ADR-00X". Don't edit an old one.
+
+---
+
+## ADR-001 — Fork FGA instead of extending XtMapper or starting fresh
+
+**Status:** accepted (2026-10-30)
+
+**Context.**
+- The core feature is per-screen keymaps, which needs FGO screen recognition.
+- FGA (MIT) already has screen capture, OpenCV matching, FGO templates for EN and JP, battle coordinates for every aspect ratio, gestures and an overlay.
+- XtMapper (GPL-3.0) has fast raw input injection, but no capture or detection. On Waydroid it also requires running inside the cage-xtmapper compositor, and it conflicts with `fake_touch`.
+
+**Decision.** Fork FGA and delete its automation.
+
+**Consequences.**
+- About 80% of the hard parts are reused.
+- The fork can use any license; we chose MIT.
+- We inherit FGA's Gradle setup, Hilt and Compose versions.
+- Accessibility-based input is slower than raw injection. That's fine for a turn-based game.
+
+## ADR-002 — Input: AccessibilityService `onKeyEvent` + `dispatchGesture`
+
+**Status:** accepted, pending spike S0-1
+
+**Context.**
+- We need key events and touch injection without root.
+- Accessibility key filtering (`FLAG_REQUEST_FILTER_KEY_EVENTS`) works on phones and should receive Waydroid's virtual keyboard.
+- `dispatchGesture` taps go through the same input pipeline that `adb input tap` used successfully in FGO.
+
+**Decision.** Use FGA's `TapperService` for both input and output. No root, no Shizuku.
+
+**Fallback (if S0-1 fails).** A host-side Linux daemon:
+- It reads the keyboard through libinput/evdev while the Waydroid window is focused.
+- It gets frames via `adb exec-out screencap` or the scrcpy video stream.
+- It injects through the scrcpy control socket.
+- It reuses `:mapper` (pure JVM) and the same keymap JSON.
+- Overlays would then be a host-side window over the Waydroid window.
+- This fallback is Waydroid-only.
+
+## ADR-003 — Overlays are accessibility overlays
+
+**Status:** accepted
+
+**Context.** FGA's play button uses `TYPE_APPLICATION_OVERLAY`, which needs `SYSTEM_ALERT_WINDOW`: another permission and another setup step. Our accessibility service is mandatory anyway, and `TYPE_ACCESSIBILITY_OVERLAY` windows can be touchable or not.
+
+**Decision.** Create every overlay (bubble, toolbar, labels, edit layer) as `TYPE_ACCESSIBILITY_OVERLAY` through `TapperService`.
+
+**Consequences.**
+- One less permission.
+- Overlays exist only while the accessibility service runs, which is exactly when the mapper works.
+
+## ADR-004 — One projection, one VirtualDisplay, GL fan-out for detection and recording
+
+**Status:** accepted. Replaces SPEC v1's "second VirtualDisplay on ≤13, none on 14+" shortcut.
+
+**Context.**
+- Android 14+ allows one `createVirtualDisplay()` per `MediaProjection` and no token reuse.
+- A second consent stops the first projection.
+- FGA's recording uses a second display, so it fails on 14+.
+
+**Decision.**
+- The single VirtualDisplay renders into a `SurfaceTexture`.
+- A GL thread draws each frame into the detection `ImageReader` (downscaled) and, while recording, into the `MediaCodec` encoder's input surface (full size).
+- Audio comes from `AudioPlaybackCapture`, encoded to AAC, and both tracks go through `MediaMuxer`.
+- This is the same path on every Android version.
+
+**Consequences.**
+- About 300 lines of GL, codec and muxer code (Grafika pattern).
+- One code path to test.
+- Recording never disturbs detection.
+- Overlays appear in full-screen captures; single-app capture on 14+ avoids that.
+
+## ADR-005 — Consume decision is a pure keymap lookup
+
+**Status:** accepted
+
+**Context.** `onKeyEvent` runs on the main thread and must answer quickly. Classifying the screen first would block it, and a key that's already been passed through can't be taken back. Accessibility can't inject key events.
+
+**Decision.**
+- Consume a key if it's bound on **any** screen of the active keymap (plus the gates: FGO foreground, no IME, not paused).
+- Classify and act afterwards on the worker thread.
+
+**Consequences.**
+- A key bound only on other screens does nothing on the current one. That's acceptable because FGO has no keyboard text input outside the IME, which passes through.
+- The main thread is never blocked.
+
+## ADR-006 — Keep FGA packages, add `:mapper` and `io.github.fgomapper.*`
+
+**Status:** accepted
+
+**Context.** FGA keeps fixing templates and coordinates when the game updates. Renaming its packages would make every upstream merge a conflict storm.
+
+**Decision.**
+- Keep FGA files and packages, and only delete what we don't need.
+- New pure logic goes in the `:mapper` JVM module. New Android code goes in `app/src/main/java/io/github/fgomapper/`.
+- Edits to FGA files are minimal and marked `// fgomapper:`.
+- Add `upstream` = FGA.
+
+**Consequences.**
+- `git merge upstream/main` (or cherry-picks of `scripts/locations` and `assets`) stays feasible.
+- The codebase has two package roots.
+
+## ADR-007 — No automation
+
+**Status:** accepted
+
+**Context.**
+- Scope: the user wants a controller, not a farming bot; FGA already exists for farming.
+- Risk: FGO's terms forbid third-party tools that give an unfair advantage. Key mapping is offered openly by emulators such as BlueStacks.
+
+**Decision.**
+- Every action comes from exactly one key press.
+- Allowed actions: tap, swipe, back, or a fixed sequence of ≤ 4 taps with 300 ms spacing.
+- No loops, timers, conditional logic on game state (beyond picking which binding a key means), or repeat-until.
+
+**Consequences.**
+- Master skills via `Q W E` (open menu, then skill) are allowed.
+- "Auto-select best cards" is not, and won't be.
+
+## ADR-008 — Material 3 Expressive for all UI
+
+**Status:** accepted
+
+**Context.** The user asked for Material 3 Expressive. It's a Compose library feature, available on our minSdk 24.
+
+**Decision.**
+- Use `MaterialExpressiveTheme` + `MotionScheme.expressive()`, dynamic color on 12+, and the seed-color fallback.
+- Use only stock M3E components (see [ui-design.md](ui-design.md)).
+- Opt into experimental APIs per call site.
+
+**Consequences.**
+- The material3 version is pinned at S0.
+- Some components may still be experimental, so expect small API churn on upgrades.

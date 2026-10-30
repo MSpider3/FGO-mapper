@@ -1,63 +1,56 @@
-# Fate/Grand Automata
+# FGO Mapper
 
-[![CI](https://github.com/Fate-Grand-Automata/FGA/actions/workflows/ci.yml/badge.svg)](https://github.com/Fate-Grand-Automata/FGA/actions/workflows/ci.yml)
+Keyboard controls for **Fate/Grand Order (EN + JP)** on Android, built for Waydroid and phones with a keyboard.
 
-[![Discord Banner 2](https://discordapp.com/api/guilds/1117873862500163684/widget.png?style=banner2)](https://tinyurl.com/2z2d6wuz)
+- **Keys follow the screen.** The app recognises the current game screen (battle, card select, targeting, story, results…) and switches key bindings automatically.
+- **Invisible until you need it.** A small bubble floats over the game. Tap it to show key labels on top of the game's buttons; tap again to hide them.
+- **Scroll with the keyboard.** `PgUp`/`PgDn` and the arrow keys scroll lists without overshooting.
+- **Record while you play.** One key (`F9`) records the screen, with game audio, to `Movies/FGO Mapper/`.
+- **No automation.** Every action comes from a key press, so it's a controller, not a bot.
 
-Auto-battle app for FGO (Android 7 or later, no need for root on phones).
+> Status: **design phase**. See [SPEC.md](docs/SPEC.md) and [docs/roadmap.md](docs/roadmap.md).
 
-Download from our [website](https://fate-grand-automata.github.io)
+## How it works
 
-This is a **Kotlin** port of [FGO-Lua][FGOLua] as an Android app with UI for configuration and without a time-limit on use.  
-It doesn't tamper with the game in anyway and works by looking at the screen and tapping things just like a normal user would do.  
-It's not made to do the story for you, but to automate the mundane farming.
+```mermaid
+flowchart LR
+  K[Keyboard] -->|onKeyEvent| R[Key router]
+  S[Screen capture] -->|frames| C[Screen classifier]
+  C -->|screen id| R
+  R -->|lookup| M[(Keymap EN/JP)]
+  R -->|tap / swipe| G[dispatchGesture]
+  G --> FGO[FGO]
+  S -->|same frames| V[Recorder]
+  C --> O[Label overlay]
+```
 
-Having Trouble? See the [Troubleshooting Guide](https://github.com/Fate-Grand-Automata/FGA/wiki/Troubleshooting) first.
+It is built on [Fate-Grand-Automata](https://github.com/Fate-Grand-Automata/FGA) (MIT): its screen capture, OpenCV screen matching, FGO button coordinates and gesture code. See [docs/architecture.md](docs/architecture.md).
 
-## Video Guide by @reconman
+## Quick start (Waydroid, once built)
 
-[![Watch the video guide](https://img.youtube.com/vi/JOwupZ4W8AQ/sddefault.jpg)](https://youtu.be/JOwupZ4W8AQ)
+```bash
+waydroid prop set persist.waydroid.fake_touch "com.aniplex.fategrandorder*"   # mouse clicks work in FGO
+adb connect $(waydroid status | awk '/IP/{print $3}'):5555
+adb install -r fgo-mapper.apk
+```
 
-## How to Use?
+Then open FGO Mapper, follow the setup checklist and press **Start**. Full guide: [docs/waydroid-dev.md](docs/waydroid-dev.md).
 
-1. Install from the link given above and launch the app.
-2. Click on `Start Service` and give all the permissions it asks for.
-3. Open FGO. Now, you can see a button with play icon on it floating on screen.
-4. Go to the node you want to farm.
-5. Press Play to start. The same button can be pressed to pause/stop later.
+## Default keys
 
-Check the [Troubleshooting Guide](https://github.com/Fate-Grand-Automata/FGA/wiki/Troubleshooting) first if you face any problems.
+| Screen | Keys |
+|---|---|
+| Battle | `1–9` skills · `Enter` attack · `Z X C` target enemy · `Q W E` master skills |
+| Card select | `1–5` cards · `6 7 8` NPs · `Esc` back |
+| Pick servant | `1 2 3` |
+| Anywhere | `Space` tap/advance · `Esc` back · `PgUp/PgDn ↑ ↓` scroll · `F1` labels · `F9` record · `ScrollLock` pause |
 
-## How to make/use images of Servant/CE/Friend?
+The full table is in [docs/input-and-keymap.md](docs/input-and-keymap.md).
 
-See the wiki page for [Support Image Maker](https://github.com/Fate-Grand-Automata/FGA/wiki/Support-Image-Maker).
+## Docs
 
-## What about other scripts like Lottery and Friend Gacha?
+[SPEC](docs/SPEC.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions.md) · [Input & keymap](docs/input-and-keymap.md) · [Screen detection](docs/screen-detection.md) · [Capture & recording](docs/capture-and-recording.md) · [UI design](docs/ui-design.md) · [Waydroid dev](docs/waydroid-dev.md) · [Research](docs/RESEARCH.md) · [Agent rules](AGENTS.md)
 
-When you click on the PLAY button, the app detects which script can be run on the current screen and presents it to you.
+## License
 
-## How does it work?
-
-This is a native Android app written in Kotlin.
-We use [OpenCV](https://opencv.org/) for image recognition,
-[Media Projection](https://developer.android.com/reference/android/media/projection/MediaProjection) for taking screenshots
-and [Accessibility Service](https://developer.android.com/guide/topics/ui/accessibility) for clicking/swiping.
-
-## Contributing
-
-If you want to contribute, read the [Contribution Guide](CONTRIBUTING.md).
-
-## Acknowledgements
-
-- [FGO-Lua][FGOLua] developers are the real deal. Without them this app won't exist.
-- The icons are from https://materialdesignicons.com/
-
-[FGOLua]: https://github.com/29988122/Fate-Grand-Order_Lua
-
-## Like the project? Want to support us?
-
-<a href='https://ko-fi.com/W7W0F7D9T' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi2.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
-
-Code/doc contributions are surely welcome!
-
-Translations should be edited via https://poeditor.com/join/project/67PXOyBGI0
+MIT. Includes code from Fate-Grand-Automata © 2017 Jerry Ho (MIT) and OpenCV (Apache-2.0).
