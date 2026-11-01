@@ -18,11 +18,11 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 | 2 | `servant_target` | `select_target` (the "Select Target" title, mapper-only template) in `Region(-400, 340, 800, 90).xFromCenter()` | skill target picker. FGA's `target_servant.png` is the enemy "SERVANT" label, not this |
 | 3 | `skill_confirm` | FGA's `skill_use` (EN "Confirm Skill Use" / JP スキル使用 title) in `BattleScreenLocations.skillUseRegion` | the skill confirmation dialog; the dimmed battle UI behind it still matches `battle`, so it goes first |
 | 4 | `battle` | `battle` in `BattleScreenLocations.screenCheckRegion` | FGA's `Battle.isIdle()`; Attack button visible |
-| 5 | `support` | `support_filter` (the blue ▷ filter tab left of the class row, mapper-only template) in `SupportScreenLocations.screenCheckRegion` | FGA's `support_screen.png` includes the old Return button and scores 0.75 on the current UI. The tab is the same on EN and JP, 16:9 and wide |
+| 5 | `support` | `support_filter` or `support_filter_rec` (the blue ▷ filter tab left of the class row, mapper-only templates) in `SupportScreenLocations.screenCheckRegion` | FGA's `support_screen.png` includes the old Return button and scores 0.75 on the current UI. The tab is the same on EN and JP, 16:9 and wide, but a selected オススメ (recommended) tab next to it lights it differently (`support_filter` 0.77), hence the second template |
 | 6 | `party` | `party_header` (the English "Starting Member" header, mapper-only template, on EN and JP) in `Region(0, 160, 1000, 180)` | party setup and party confirm; their bottom-right OK / Start Quest button is the same |
 | 7 | `story` | `storyskip` in its region | |
 | 8 | `result` | `result`, `bond`, or FGA's `mat_rewards` (the drops page's Next / 次へ button) in their regions | FGA `AutoBattle.isInResult` subset plus its drops check. `mat_rewards` scores ≥ 0.978 on the EN and JP drops pages, ≤ 0.43 elsewhere |
-| 9 | `quest_menu` | `menu` in `menuScreenRegion` | |
+| 9 | `quest_menu` | `quest_close` (similarity 0.9) in the top-left 800×240, then `quest_ap` in a 400×1150 strip 1300 from the right edge | the quest list over the map: its `◀ Close` / `◀ 閉じる` button plus a banner's `AP` cost label. Close alone is on most menus (shop, My Room, summon), and FGA's `menu.png` is outdated (0.51) and shows on those too. The terminal's Home button scores 0.73 against Close. The map without the list is `other` |
 | — | `other` | no hit | only `global` keys apply |
 
 **Shortcut:** the stop-at-first-hit order works for these screens. When adding a screen that can co-occur with another (for example a dialog over battle), put it **above** the screen it covers. Dimmed screens still match: `TM_CCOEFF_NORMED` ignores brightness, so the Attack button behind the target picker scores 0.96.
@@ -34,9 +34,12 @@ Mapper-only templates, appended as `Images` entries in FGA's `Images.kt` so FGA'
 | `select_target.png` | `En/battle/battle-skill-target.png`, 205×32 | `Jp/servant_target/01.png` (対象を選択してください), 318×32 |
 | `cards_back.png` | `En/cards/01.png`, 119×42 | `Jp/cards/02.png`, 119×42 |
 | `support_filter.png` | `En/support/02.png`, 55×73 | none (same tab; EN is used) |
+| `support_filter_rec.png` | `Jp/support/05.png` (オススメ tab selected), 55×73 | none (EN is used) |
 | `party_header.png` | cropped from `Jp/party_confirm/01.png` (the header is English on JP; the EN shots are dimmed by a tutorial overlay), 156×22 | none (EN is used) |
+| `quest_close.png` | `En/quest_list/01.png` (`◀ Close`), 123×28 | `Jp/quest_list/01.png` (`◀ 閉じる`), 123×28 |
+| `quest_ap.png` | cropped from `Jp/quest_list/01.png` (the `AP` in the first banner's cost pill), 34×26 | none (EN is used) |
 
-On all reference images `select_target` and `cards_back` score ≥ 0.92 on their screen and ≤ 0.45 elsewhere. `support_filter` scores 0.95–1.00 on all 8 support images (EN 01–03 and the wide `support-screen`, JP 03, 04 and the 16:9 and wide grand-bond shots) and ≤ 0.57 on the other 150 (EN + JP, every folder). `party_header` scores 0.986–1.000 on all 6 party shots (EN + JP setup and confirm) and ≤ 0.46 on the other 163.
+On all reference images `select_target` and `cards_back` score ≥ 0.92 on their screen and ≤ 0.45 elsewhere. `support_filter` scores 0.95–1.00 on all 8 support images (EN 01–03 and the wide `support-screen`, JP 03, 04 and the 16:9 and wide grand-bond shots) and ≤ 0.57 on the other 150 (EN + JP, every folder). `party_header` scores 0.986–1.000 on all 6 party shots (EN + JP setup and confirm) and ≤ 0.46 on the other 163. `support_filter_rec` scores ≤ 0.57 off support. `quest_close` scores ≥ 0.99 on most menus (it is only the first half of the check); `quest_ap` scores ≥ 0.998 on the 3 quest lists, 0.92 on FGA's older wide `quest-list.png`, and ≤ 0.56 on every other image where Close matches. The HUD's `AP` label was tried first and dropped: wide screens draw the HUD about 15% bigger (0.50).
 
 ### Caching
 
@@ -55,7 +58,7 @@ On all reference images `select_target` and `cards_back` score ≥ 0.92 on their
 |---|---|
 | frame copy + gray (about 1280×720) | ≤ 8 ms |
 | each `matchTemplate` on a region (≤ 200×200 px) | ≤ 2 ms |
-| worst case, 7 checks | ≤ 30 ms total |
+| worst case, 9 checks (12 matches) | ≤ 30 ms total |
 
 Each classification logs `FgoMapper/Classify: screen=battle 12ms`, and at debug level the split: `split snap=1.2ms cards=0.7ms/1 servant_target=1.1ms/1 battle=0.8ms/1` (snapshot = gray conversion + crop, then each check run with its time and match count; `cached` for an unchanged frame). The frame copy happens earlier, in the worker's `refresh()`; `CaptureFrames.takeScreenshot` never pulls a second frame.
 
@@ -91,9 +94,7 @@ FGA computes master-skill positions **relative to the matched `battle_menu` imag
 
 | Screen / image | Result | Why, and when to fix |
 |---|---|---|
-| `quest_list/01` (EN and JP, current UI) | `other` (`menu` 0.51) | FGA's `menu.png` predates the current MENU button, same story as the old support template. `quest_menu` has no keys yet; re-crop it when S7 gives it some |
 | `result/02`, `battle-result/*-exp` | `other` | the master-EXP page; `Space` there is the global centre tap, which advances it too. (The drops pages are `result` since S7: the Next button needs its own tap) |
 | `battle_menu/01` (the Battle MENU dialog) | `battle` | a dialog over the dimmed battle UI; skill keys there tap behind it. (`skill_confirm` got its own screen after A2: `Enter` there tapped Attack and cancelled the skill) |
 | `dialog_skip/01` | `story` | the dimmed SKIP pill still matches; `S` there taps SKIP then Yes |
-| `friend-summon/*` | `quest_menu` | `menu.png` is the generic MENU button; `quest_menu` has no keys yet (S7) |
-| JP | in the instrumented test | battle, battle_master, battle_menu, cards, servant_target, support (16:9 and wide), story, dialog_skip, result/01 and 10 `other` screens run with the JP templates (`select_target`, `cards_back` overrides). JP `result/02` and `quest_list` share the EN gaps above. Most `docs/reference-images/Jp` folders are not committed yet; until they are, a fresh checkout packages only the two grand-bond support shots |
+| JP | in the instrumented test | battle, battle_master, battle_menu, cards, servant_target, support (16:9 and wide), story, dialog_skip, result/01 and 10 `other` screens run with the JP templates (`select_target`, `cards_back` overrides). JP `result/02` shares the EN gap above. Most `docs/reference-images/Jp` folders are not committed yet; until they are, a fresh checkout packages only the two grand-bond support shots |

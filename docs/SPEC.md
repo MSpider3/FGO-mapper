@@ -100,6 +100,7 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 | result | `Space` / `Enter` continue (Next on the drops page) |
 | support | `1 2` first / second row · `PgUp/PgDn ↑↓` scroll the list |
 | party | `Enter` OK / Start Quest |
+| quest_menu | `1` / `Enter` first quest of a map node's quest list |
 
 ## 6. Acceptance (v1 release)
 

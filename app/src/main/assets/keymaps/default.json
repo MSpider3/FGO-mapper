@@ -68,6 +68,10 @@
     },
     "party": {
       "ENTER": { "ref": "party.start" }
+    },
+    "quest_menu": {
+      "1": { "ref": "quest.first" },
+      "ENTER": { "ref": "quest.first" }
     }
   }
 }

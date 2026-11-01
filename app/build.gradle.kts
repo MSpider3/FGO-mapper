@@ -267,7 +267,7 @@ val classifierImages = mapOf(
         "result" to listOf(
             "result/01.png", "battle-result/battle-result-bond.png", "result_drops/01.png", "battle-result/battle-result-drops.png",
         ),
-        "quest_menu" to listOf("quest/quest-list.png"),
+        "quest_menu" to listOf("quest/quest-list.png", "quest_list/01.png"),
         "other" to listOf(
             "title/01.png", "loading_tips/01.png", "np_animation/01.png", "main_menu/01.png", "map/01.png",
             "summon/01.png", "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png",
@@ -283,16 +283,17 @@ val classifierImages = mapOf(
             "battle_master/01.png", "battle_menu/01.png",
         ),
         "support" to listOf(
-            "support/03.png", "support/04.png",
+            "support/03.png", "support/04.png", "support/05.png",
             "support/support-grand-bond-ce-16x9.png", "support/support-grand-bond-ce-wide.png",
         ),
         "party" to listOf("party_setup/01.png", "party_setup/02.png", "party_confirm/01.png", "party_confirm/02.png"),
         "story" to listOf("story/01.png", "dialog_skip/01.png"),
         "result" to listOf("result/01.png", "result_drops/01.png"),
+        "quest_menu" to listOf("quest_list/01.png", "quest_list/02.png"),
         "other" to listOf(
             "title/01.png", "loading_tips/01.png", "main_menu/01.png", "map/01.png", "summon/01.png",
             "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png", "my_room/01.png",
-            "enhance_menu/01.png",
+            "enhance_menu/01.png", "shop/01.png", "friend_list/01.png", "map/02.png",
         ),
     ),
 )

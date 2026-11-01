@@ -104,7 +104,13 @@ enum class Images(val path: String) {
 
     // fgomapper: ▷ filter tab left of the support class row (screen classifier); support_screen.png has the old Return button
     SupportFilter("support_filter.png"),
+    // fgomapper: the same tab when the オススメ (recommended) tab next to it is selected; its glow changes the tab
+    SupportFilterRec("support_filter_rec.png"),
 
     // fgomapper: "Starting Member" header of party setup / party confirm (screen classifier); English on JP too
-    PartyHeader("party_header.png")
+    PartyHeader("party_header.png"),
+
+    // fgomapper: quest list's top-left Close button and a quest banner's AP cost label (screen classifier)
+    QuestClose("quest_close.png"),
+    QuestAp("quest_ap.png")
 }

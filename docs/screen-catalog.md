@@ -129,7 +129,7 @@ Game area during battle is 16:9 inside the 1920×1040 screen: ~1848×1040 at x�
 - Identify: "RESULT" title top-centre; pages: Servant Bond → EXP Gained → Items Dropped.
 - Elements: bond/EXP pages: tap anywhere ("Please Tap the Screen", 960, 930). Items page: Next (1636, 924); Display toggle (1628, 74); item icons tappable for details.
 - Keys: `Space`/`Enter` → tap / Next.
-- JP diff: サーヴァントとの絆 / 画面をタッチしてください; drops page 獲得した戦利品, 次へ (1640, 920), 表示切替 (1626, 74). A MASTER MISSION toast can cover the RESULT title — still classified `result` (12 ms). The drops page classifies `other`, so `Space` does nothing there; `Enter` → 次へ is S7 work.
+- JP diff: サーヴァントとの絆 / 画面をタッチしてください; drops page 獲得した戦利品, 次へ (1640, 920), 表示切替 (1626, 74). A MASTER MISSION toast can cover the RESULT title — still classified `result` (12 ms). The drops page classifies `result` (FGA `mat_rewards`) since S7; `Space`/`Enter` → 次へ.
 - Seen in: En/result/01–02.png, En/result_drops/01.png, Jp/result/01–03.png, Jp/result_drops/01.png
 
 ## Map and quests
@@ -144,7 +144,7 @@ Game area during battle is 16:9 inside the 1920×1040 screen: ~1848×1040 at x�
 ### quest_list  (EN ✔  JP ✔)
 - Identify: `◀ Close` top-left, quest banners down the right half with AP cost, scrollbar at x≈1760.
 - Elements: Close (180, 60); first quest banner (1320, 260); list scrolls vertically.
-- Keys: `Esc` → Close; `1…` → banners; `PgUp/PgDn` scroll.
+- Keys: `Esc` → Close; `1`/`Enter` → first banner (`quest.first`, classified `quest_menu` by Close + the banner's `AP` label). `2…` and scrolling not bound yet (row spacing unmeasured: every node so far lists one quest).
 - JP diff: 閉じる; first row (1340, 260); JP campaign strip under the row ("消費AP 75%DOWN 開催期間 11日"). Fuyuki 3 is one row with 3 parts (progress chevrons).
 - Seen in: En/quest_list/01.png, Jp/quest_list/01–02.png
 

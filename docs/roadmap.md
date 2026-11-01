@@ -13,7 +13,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S4 | Keyboard scrolling | ✅ |
 | S5 | Keymap editing (overlay + app) + import/export | 🟨 |
 | S6 | Recording | ✅ |
-| S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
+| S7 | Playthrough capture: EN + JP templates, support/menu bindings | 🟨 |
 | S8 | App UI polish, setup flow, release build | ⬜ |
 
 ---
@@ -106,7 +106,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Instrumented `ScreenClassifierTest`: 32/32 EN images OK via `am instrument` (Gradle's connected task misreports on Waydroid, see waydroid-dev §4).
 - Capture stop path: F2 + a key at the same moment, ×4 cycles → `capture stopped` / `projection stopped`, no crash, same pid.
 - Fixed on device: FGA's `target_servant.png` is the enemy label, not the picker (new `select_target`, EN + JP); cards check now uses the Back button (selected cards hide the type art); support uses a new filter-tab template (FGA's scored 0.75).
-- Known gaps (S7): skill_confirm reads as `battle`, so `Enter` there cancels the skill; quest list reads as `other` (FGA `menu.png` outdated); dialogs, drops page and party confirm read as `other`.
+- Known gaps at the time (fixed in A2/S7): skill_confirm read as `battle`, so `Enter` there cancelled the skill; quest list, drops page and party confirm read as `other`. Dialogs still read as `other`.
 
 ## S3 — Overlay
 
@@ -197,7 +197,13 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 
 **Done when:** manual test plan #1–#6 pass on EN and JP.
 
-**Notes:** —
+**Notes:** 🟨 in progress (2026-11-02, Waydroid JP).
+- New screens: `party` (setup + confirm, `Enter` → Start Quest), `quest_menu` (quest list: `1`/`Enter` → first quest); `result` also covers the drops page (`Space`/`Enter` → Next); support `1`/`2` pick the first two rows.
+- Live, keys only: drops page `SPACE → result.next screen=result`; Quest Clear rewards via the global `Space`; quest list `ENTER`/`1 → quest.first screen=quest_menu`; support `1` → party; `ENTER → party.start screen=party` started the quest; a full quest (story skip, skill + confirm, cards, results) back to the next quest list.
+- Fixed on device: a support list with the オススメ tab selected read as `other` (`support_filter` 0.77); second template `support_filter_rec`, reference `Jp/support/05.png`.
+- Instrumented `ScreenClassifierTest` OK over 83 images.
+- A saved user keymap (from editing) hides new default screens and keys: the JP keymap saved during S5 tests had to be reset to see `party`/`quest_menu`. Before release (S8), merge new default screens into saved keymaps.
+- Left: quest list `2`/scroll (needs a node with several quests), dialogs, the EN pass, manual test plan #1–#6 (#4 IME needs host keys).
 
 ## S8 — Polish and release
 

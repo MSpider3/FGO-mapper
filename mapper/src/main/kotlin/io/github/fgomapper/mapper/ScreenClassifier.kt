@@ -63,6 +63,14 @@ class ScreenClassifier(
     // The header sits at x≈80–390, y≈230–270 on 16:9; the width leaves room for wide screens' inset.
     private val partyHeaderRegion = Region(0, 160, 1000, 180)
 
+    // On 16:9 Close sits at x≈50–300, y≈60–120; the width leaves room for wide screens' inset.
+    private val questCloseRegion = Region(0, 0, 800, 240)
+
+    // The banners' "AP" cost labels, 1116 (16:9) to 1166 (wide) from the right edge; full list
+    // height so a scrolled list still matches. Not the HUD's AP label: wide screens draw the HUD
+    // bigger and it stops matching.
+    private val questApRegion = with(locations) { Region(-1300, 150, 400, 1150).xFromRight() }
+
     // Dimmed screens still match (TM_CCOEFF_NORMED ignores brightness), so a screen drawn over
     // another one must come first: cards and the target picker sit over the battle UI.
     private val checks: List<Pair<Screen, () -> Boolean>> = listOf(
@@ -71,8 +79,12 @@ class ScreenClassifier(
         // FGA's "use skill?" title; the dimmed battle UI behind it still matches battle.
         Screen.SKILL_CONFIRM to { has(locations.battle.skillUseRegion, Images.SkillUse) },
         Screen.BATTLE to { has(locations.battle.screenCheckRegion, Images.BattleScreen) },
-        // The ▷ filter tab, in FGA's support check region: the same on EN and JP, 16:9 and wide.
-        Screen.SUPPORT to { has(locations.support.screenCheckRegion, Images.SupportFilter) },
+        // The ▷ filter tab, in FGA's support check region: the same on EN and JP, 16:9 and wide. Lists
+        // with a selected オススメ (recommended) tab next to it light the tab differently (0.77).
+        Screen.SUPPORT to {
+            has(locations.support.screenCheckRegion, Images.SupportFilter) ||
+                has(locations.support.screenCheckRegion, Images.SupportFilterRec)
+        },
         // Party setup and party confirm (before every quest) share the header and the OK / Start Quest button.
         Screen.PARTY to { has(partyHeaderRegion, Images.PartyHeader) },
         // FGA's own similarity for this template.
@@ -82,7 +94,10 @@ class ScreenClassifier(
             has(locations.resultScreenRegion, Images.Result) || has(locations.resultBondRegion, Images.Bond) ||
                 has(locations.resultMatRewardsRegion, Images.MatRewards)
         },
-        Screen.QUEST_MENU to { has(locations.menuScreenRegion, Images.Menu) },
+        // Close plus a banner's AP cost: Close alone is on most menus (shop included), and FGA's MENU
+        // template is outdated and shows on shop and summon too. Close goes first, its region is
+        // small. 0.9 because the terminal's Home button scores 0.73 against Close.
+        Screen.QUEST_MENU to { has(questCloseRegion, Images.QuestClose, 0.9) && has(questApRegion, Images.QuestAp) },
     )
 
     /** [frameId] identifies the frame; an unchanged frame returns the previous answer without matching. */
