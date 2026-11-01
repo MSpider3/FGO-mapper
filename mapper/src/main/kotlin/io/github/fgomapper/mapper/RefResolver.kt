@@ -1,0 +1,87 @@
+package io.github.fgomapper.mapper
+
+import io.github.fate_grand_automata.scripts.IImageLoader
+import io.github.fate_grand_automata.scripts.IScriptMessages
+import io.github.fate_grand_automata.scripts.ScriptLog
+import io.github.fate_grand_automata.scripts.ScriptNotify
+import io.github.fate_grand_automata.scripts.locations.Locations
+import io.github.fate_grand_automata.scripts.locations.MasterLocations
+import io.github.fate_grand_automata.scripts.models.CommandCard
+import io.github.fate_grand_automata.scripts.models.EnemyTarget
+import io.github.fate_grand_automata.scripts.models.ServantTarget
+import io.github.fate_grand_automata.scripts.models.Skill
+import io.github.lib_automata.AutomataApi
+import io.github.lib_automata.Location
+
+/** Where a ref points, in FGA script space. */
+sealed interface RefTarget {
+    /** One or more taps, run in order (ADR-007 caps a key at 4). */
+    data class Taps(val at: List<Location>) : RefTarget
+    data class Swipe(val from: Location, val to: Location) : RefTarget
+}
+
+/**
+ * Ref name → FGA location (docs/input-and-keymap.md §5). The only place that reads FGA location
+ * classes for keymaps, so aspect-ratio handling and upstream coordinate fixes come for free.
+ */
+class RefResolver(
+    private val locations: Locations,
+    private val images: IImageLoader,
+    private val api: AutomataApi,
+) {
+    private val battle = locations.battle
+    private val attack = locations.attack
+
+    private val abc = listOf("A", "B", "C")
+
+    private val fixed: Map<String, () -> RefTarget> = buildMap {
+        put("battle.attack") { tap(battle.attackClick) }
+        // FGA names A1..C3 for skills and A..E / A..C for targets and cards; refs reuse them.
+        val skills = listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3")
+        skills.zip(Skill.Servant.list).forEach { (n, s) -> put("battle.skill.$n") { tap(battle.locate(s)) } }
+        abc.zip(EnemyTarget.list).forEach { (n, e) -> put("enemy.target.$n") { tap(battle.locate(e)) } }
+        abc.zip(listOf(ServantTarget.A, ServantTarget.B, ServantTarget.C)).forEach { (n, t) ->
+            put("target.servant.$n") { tap(battle.locate(t)!!) }
+        }
+        "ABCDE".map { it.toString() }.zip(CommandCard.Face.list).forEach { (n, c) -> put("cards.face.$n") { tap(attack.clickLocation(c)) } }
+        abc.zip(CommandCard.NP.list).forEach { (n, c) -> put("cards.np.$n") { tap(attack.clickLocation(c)) } }
+        put("cards.back") { tap(attack.backClick) }
+        put("support.list.swipe") { RefTarget.Swipe(locations.support.listSwipeStart, locations.support.listSwipeEnd) }
+        // FGA's skipStory: the SKIP pill, then Yes on the confirm dialog.
+        put("story.skip") { RefTarget.Taps(listOf(locations.menuStorySkipClick, locations.menuStorySkipYesClick)) }
+    }
+
+    /** Null for an unknown ref, or a `master.*` ref while `battle_menu` isn't on screen. */
+    fun resolve(name: String): RefTarget? {
+        fixed[name]?.let { return it() }
+        val skill = when (name) {
+            "master.open" -> null
+            "master.skill.1" -> Skill.Master.A
+            "master.skill.2" -> Skill.Master.B
+            "master.skill.3" -> Skill.Master.C
+            else -> return null
+        }
+        val master = masterLocations() ?: return null
+        return tap(skill?.let(master::locate) ?: master.masterSkillOpenClick)
+    }
+
+    /**
+     * Master skills sit relative to the matched `battle_menu` button (screen-detection.md §5).
+     * A fresh MasterLocations matches it on the current frame; FGA falls back to a default offset
+     * when there's no match, which we refuse: no match means do nothing.
+     */
+    private fun masterLocations(): MasterLocations? {
+        var noMatch = false
+        val messages = object : IScriptMessages {
+            override fun notify(action: ScriptNotify) = Unit
+            override fun log(item: ScriptLog) {
+                if (item is ScriptLog.DefaultMasterOffset) noMatch = true
+            }
+        }
+        val master = MasterLocations(locations, images, api, messages)
+        master.masterSkillOpenClick // forces the lazy battle_menu match
+        return master.takeIf { !noMatch }
+    }
+
+    private fun tap(at: Location) = RefTarget.Taps(listOf(at))
+}

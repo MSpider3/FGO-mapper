@@ -12,6 +12,47 @@
       "F9": { "mapper": "toggle_record" },
       "SCROLL_LOCK": { "mapper": "pause" },
       "F2": { "mapper": "toggle_detection" }
+    },
+    "battle": {
+      "1": { "ref": "battle.skill.A1" },
+      "2": { "ref": "battle.skill.A2" },
+      "3": { "ref": "battle.skill.A3" },
+      "4": { "ref": "battle.skill.B1" },
+      "5": { "ref": "battle.skill.B2" },
+      "6": { "ref": "battle.skill.B3" },
+      "7": { "ref": "battle.skill.C1" },
+      "8": { "ref": "battle.skill.C2" },
+      "9": { "ref": "battle.skill.C3" },
+      "ENTER": { "ref": "battle.attack" },
+      "Z": { "ref": "enemy.target.A" },
+      "X": { "ref": "enemy.target.B" },
+      "C": { "ref": "enemy.target.C" },
+      "Q": { "taps": [{ "ref": "master.open" }, { "ref": "master.skill.1" }] },
+      "W": { "taps": [{ "ref": "master.open" }, { "ref": "master.skill.2" }] },
+      "E": { "taps": [{ "ref": "master.open" }, { "ref": "master.skill.3" }] },
+      "TAB": { "ref": "master.open" }
+    },
+    "cards": {
+      "1": { "ref": "cards.face.A" },
+      "2": { "ref": "cards.face.B" },
+      "3": { "ref": "cards.face.C" },
+      "4": { "ref": "cards.face.D" },
+      "5": { "ref": "cards.face.E" },
+      "6": { "ref": "cards.np.A" },
+      "7": { "ref": "cards.np.B" },
+      "8": { "ref": "cards.np.C" },
+      "ESCAPE": { "ref": "cards.back" }
+    },
+    "servant_target": {
+      "1": { "ref": "target.servant.A" },
+      "2": { "ref": "target.servant.B" },
+      "3": { "ref": "target.servant.C" }
+    },
+    "story": {
+      "S": { "ref": "story.skip" }
+    },
+    "result": {
+      "SPACE": { "tap": [0, 720], "anchor": "center" }
     }
   }
 }

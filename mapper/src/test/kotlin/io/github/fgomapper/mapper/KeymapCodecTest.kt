@@ -41,6 +41,14 @@ class KeymapCodecTest {
         val keymap = KeymapCodec.decode(text)
         assertEquals(KeyChord("SCROLL_LOCK"), keymap.pauseChord)
         assertEquals(Action.Back(), keymap.resolve(Screen.GLOBAL, KeyChord("ESCAPE")))
+        // Per-screen sections, the screen's own binding first.
+        assertEquals(Action.Ref("battle.skill.A1"), keymap.resolve(Screen.BATTLE, KeyChord("1")))
+        assertEquals(Action.Ref("cards.face.A"), keymap.resolve(Screen.CARDS, KeyChord("1")))
+        assertEquals(Action.Ref("target.servant.A"), keymap.resolve(Screen.SERVANT_TARGET, KeyChord("1")))
+        assertEquals(Action.Ref("cards.back"), keymap.resolve(Screen.CARDS, KeyChord("ESCAPE")))
+        assertEquals(Action.Back(), keymap.resolve(Screen.BATTLE, KeyChord("ESCAPE")))
+        assertEquals(null, keymap.resolve(Screen.OTHER, KeyChord("1")))
+        assertEquals(true, keymap.isBoundAnywhere(KeyChord("1")))
     }
 
     private fun rejects(json: String, message: String) {

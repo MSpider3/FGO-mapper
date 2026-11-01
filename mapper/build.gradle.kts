@@ -12,6 +12,8 @@ plugins {
 dependencies {
     // Tree API only (no serialization plugin): keymap JSON is validated by hand for path-precise errors.
     implementation(libs.kotlinx.serialization.json)
+    // FGA locations, templates and ImageMatcher: refs and screen checks resolve through them (S2).
+    api(project(":scripts"))
 
     testImplementation(platform(libs.junit.bom)) {
         because("kotlin-test comes with conflicting junit versions")
