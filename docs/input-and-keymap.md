@@ -48,7 +48,7 @@ The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
 
 ## 3. Acting (worker)
 
-1. Wait for a fresh frame (architecture section 3, "Stale frames"), then `screen = classifier.classify()`. With detection off, `screen = GLOBAL`.
+1. Wait for a fresh frame (architecture section 3, "Stale frames"), then `screen = classifier.classify()`. With detection off (no capture, or no frame yet), `screen = GLOBAL`. If classification throws, `screen = OTHER`.
 2. `action = keymap.resolve(screen, chord)`. Lookup order: the `screen` map, then `global`. If it's `null`, do nothing. The key was still consumed, by design ([ADR-005](decisions.md)).
 3. Execute:
 
@@ -62,7 +62,9 @@ The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
 
 Outside a script run there is no `ScriptComponent`, so `GestureExecutor` builds the same chain per gesture: `CutoutManager.getCutoutAppliedRegion()` → `FgoGameAreaManager` → `RealScale` → `RealTransformer.toScreen`. Anchors add `scriptArea.center.x` / `scriptArea.right`, the same math as FGA's `ScriptAreaTransforms`.
 
-4. After a gesture completes, mark frames stale for 250 ms.
+4. After a gesture (or `back`) completes, start the stale-frame window (`FreshFrameGate`).
+
+`F2` (`toggle_detection`) stops `CaptureService`, or opens `CaptureConsentActivity` for a new consent (an accessibility service may start activities from the background).
 
 ## 4. Keymap file format
 
@@ -118,9 +120,9 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | `master.open` | `MasterLocations.masterSkillOpenClick` |
 | `master.skill.{1,2,3}` | `MasterLocations` for `Skill.Master.{A,B,C}` (relative to the `battle_menu` match; see [screen-detection.md](screen-detection.md) section 5) |
 | `support.list.swipe` | `SupportScreenLocations.listSwipeStart` → `listSwipeEnd` (a swipe ref) |
-| `story.skip` | the `storyskip` match centre, followed by the confirm button |
+| `story.skip` | `Locations.menuStorySkipClick` (the SKIP pill), then `menuStorySkipYesClick` (Yes on the confirm dialog): FGA's `skipStory`, a 2-tap ref |
 
-> The exact member and function names differ slightly in FGA. Confirm them when implementing `RefResolver` (S2). `RefResolver` is the **only** place that touches FGA location classes.
+`RefResolver` (`:mapper`) is the **only** place that reads FGA location classes for keymaps. A ref resolves to taps (one, or two for `story.skip`) or a swipe, in script space. Inside a `taps` action every step is resolved on the same frame first; if any step fails (unknown ref, or no `battle_menu` match for `master.*`), nothing runs. Refs resolve only while detection is on: with detection off the screen is `global`, which has no refs.
 
 ## 6. Default keymap (EN = JP)
 

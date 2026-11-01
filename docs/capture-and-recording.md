@@ -30,6 +30,8 @@ MediaProjection
 | Encoder target | `MediaCodec` `video/avc`, `COLOR_FormatSurface`, `createInputSurface()`. It draws every frame while recording. |
 | Size changes | rotation, or single-app capture on 14+, via `MediaProjection.Callback.onCapturedContentResize(w,h)`: `virtualDisplay.resize(w,h,dpi)` and `surfaceTexture.setDefaultBufferSize(w,h)`. Detection recomputes the game area. A size change **during recording** is letterboxed into the fixed encoder size. The encoder is never recreated mid-file. |
 
+**Detection pacing (S2):** `GlFanout` latches every SurfaceTexture frame (`updateTexImage`, or the display stalls) but draws to the ImageReader at most every 100 ms. A frame that arrives inside the window schedules one delayed draw, so the last frame of an animation always reaches detection. `CaptureFrames` (FGA's `ScreenshotService`) copies the newest `Image` to a `Mat` and converts it to grayscale, keeping FGA's "null image = unchanged screen" semantics.
+
 **Frame pacing:** a VirtualDisplay only produces frames when the screen changes. For constant-frame-rate video, `GlThread` re-draws the last texture to the encoder when no new frame has come for one frame interval (33 ms at 30 fps), with an incremented timestamp. A still screen therefore records as a still video and not a frozen timestamp gap, which some players handle badly.
 
 ## 3. Recorder
@@ -50,6 +52,8 @@ MediaProjection
 3. Call `registerCallback(callback, handler)` **before** `createVirtualDisplay()`; this is required on 14+.
 4. Call `createVirtualDisplay()` exactly once. Resize; never recreate.
 5. When the user stops sharing (status-bar chip on 14+/15+), `onStop` → finish the file, release EGL, `stopSelf()`.
+
+S2 implements 1–5 in `CaptureService` + `CaptureConsentActivity` (a transparent trampoline that hands the consent result straight to the service; the service is `START_NOT_STICKY` so the system never redelivers it). The notification's Stop action stops the service. FGA's `MediaProjectionScreenshotService` and `MediaProjectionRecording` are deleted; FGA's `ScreenshotServiceHolder` no longer creates a projection.
 
 ## 5. What ends up in the video
 

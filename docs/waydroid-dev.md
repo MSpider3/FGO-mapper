@@ -35,7 +35,16 @@ adb shell settings put secure accessibility_enabled 1
 adb shell pm grant io.github.fgomapper.debug android.permission.POST_NOTIFICATIONS
 ```
 
-Screen-capture consent can't be granted over adb. Tap **Start now** once in the system dialog each session.
+Screen-capture consent can't be granted over adb, but a **debug** build lets adb open the dialog, and adb can tap its button:
+
+```bash
+adb shell am start -n io.github.fgomapper.debug/io.github.fgomapper.capture.CaptureConsentActivity
+adb exec-out screencap -p > consent.png      # find "Start now" (Android 13: bottom-right of the dialog)
+adb shell input tap <x> <y>                  # tap it; logcat shows "FgoMapper/Capture: capture started …"
+# stop: the notification's Stop action, or F2 with FGO in front (debug key hook below: --es key F2)
+```
+
+In normal use `F2` (from FGO) or the main screen's service button asks for consent.
 
 ## 4. Observing
 
@@ -43,10 +52,31 @@ Screen-capture consent can't be granted over adb. Tap **Start now** once in the 
 adb logcat -s 'FgoMapper/*:V' AndroidRuntime:E                          # our logs + crashes
 adb exec-out screencap -p > shot.png                                     # screenshot
 adb shell dumpsys window | grep mCurrentFocus                            # what's in front
-adb shell input keyevent KEYCODE_1                                       # NOTE: injected keys may bypass
-                                                                         # accessibility filtering; test with
-                                                                         # the real keyboard (spike S0-1)
+adb shell input keyevent KEYCODE_1                                       # NOTE: never reaches the accessibility
+                                                                         # key filter (spike S0-1); use the
+                                                                         # debug key hook below
 adb shell 'pm list packages | grep aniplex'                              # installed servers
+```
+
+### Debug key hook (debug builds only)
+
+`adb shell input keyevent` never reaches `onKeyEvent`. The debug build has a receiver (`app/src/debug`, `DebugKeyReceiver`) that feeds a synthetic key DOWN + UP into `KeyRouter.onKeyEvent`, the same path a real key takes: gate (FGO foreground, IME, pause) → keymap → worker → classify → gesture. Senders need `android.permission.DUMP`, which only the adb shell has.
+
+```bash
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key 1        # keymap chord spelling
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key ENTER
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key SHIFT+1
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --ei code 62      # KeyEvent code (SPACE)
+adb logcat -s 'FgoMapper/DebugKey:V' 'FgoMapper/Key:V' 'FgoMapper/Classify:V' 'FgoMapper/Gesture:V' 'FgoMapper/Capture:V' AndroidRuntime:E
+```
+
+`-p` is required: Android 8+ doesn't deliver implicit broadcasts to manifest receivers. Each press logs `FgoMapper/DebugKey: KEYCODE_1 consumed=true`, then `FgoMapper/Classify: screen=battle 12ms` and `FgoMapper/Key: 1 → {"ref":"battle.skill.A1"} screen=battle`.
+
+### Instrumented tests
+
+```bash
+./gradlew :app:connectedDebugAndroidTest            # ScreenClassifierTest over packaged reference PNGs
+adb logcat -s 'FgoMapper/ClassifyTest:V'            # per-image screen and time
 ```
 
 ## 5. Spikes (before S1)

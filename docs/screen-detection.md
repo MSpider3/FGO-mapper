@@ -4,18 +4,18 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 
 ## 1. Inputs
 
-- **Frames:** about 720p grayscale `Mat`s from `ImageReader`, fed by the GL pipeline ([capture-and-recording.md](capture-and-recording.md)). The `ImageReader` size is FGA's image space: the game area scaled so its height is 720.
+- **Frames:** about 720p grayscale `Mat`s from `ImageReader`, fed by the GL pipeline ([capture-and-recording.md](capture-and-recording.md)). The `ImageReader` size is FGA's image space: the whole screen scaled so the game area is 720 high (FGA's `ScreenshotServiceHolder` math); `ScreenshotManager` crops the game area out of it. The GPU scales with bilinear filtering.
 - **Matching:** FGA's `ImageMatcher` + `DroidCvPattern`. That's OpenCV `matchTemplate` with `TM_CCOEFF_NORMED` on a small region, threshold 0.80 by default, grayscale.
 - **Templates:** FGA `assets/En/*.png` (91 files) and `assets/Jp/*.png` (30 overrides). A missing JP file falls back to EN. Names are listed in FGA's `scripts/.../Images.kt`.
 
 ## 2. Classifier
 
-`ScreenClassifier` (`:mapper`) takes an `ImageMatcher` and the FGA locations. It runs ordered checks on **one** frame (FGA `useSameSnapIn`), and the first hit wins:
+`ScreenClassifier` (`:mapper`) takes an `ImageMatcher`, the image loader and the FGA `Locations`. It runs ordered checks on **one** frame, and the first hit wins. Its Android side, `ScreenDetector` (`:app`, `io.github.fgomapper.input`), builds FGA's per-run object graph by hand (`ScreenshotManager` → `RealImageMatcher` → `Locations`, what a `ScriptComponent` would wire) once per capture session, game-area size and server, and wraps each classification in FGA `useSameSnapIn`:
 
 | # | Screen | Check | Notes |
 |---|---|---|---|
 | 1 | `cards` | any of `buster`/`art`/`quick` in any face-card region (`AttackScreenLocations`) | card art is distinctive; checked first because the battle UI is partly behind it |
-| 2 | `servant_target` | `target_servant` in its region | skill target picker |
+| 2 | `servant_target` | `select_target` (the "Select Target" title, mapper-only template) in `Region(-400, 300, 800, 200).xFromCenter()` | skill target picker. FGA's `target_servant.png` is the enemy "SERVANT" label, not this |
 | 3 | `battle` | `battle` in `BattleScreenLocations.screenCheckRegion` | FGA's `Battle.isIdle()`; Attack button visible |
 | 4 | `support` | `support_screen` in `SupportScreenLocations.screenCheckRegion`, similarity 0.85 | FGA's own threshold |
 | 5 | `story` | `storyskip` in its region | |
@@ -23,12 +23,14 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 | 7 | `quest_menu` | `menu` in `menuScreenRegion` | |
 | — | `other` | no hit | only `global` keys apply |
 
-**Shortcut:** the stop-at-first-hit order works for these screens. When adding a screen that can co-occur with another (for example a dialog over battle), put it **above** the screen it covers.
+**Shortcut:** the stop-at-first-hit order works for these screens. When adding a screen that can co-occur with another (for example a dialog over battle), put it **above** the screen it covers. Dimmed screens still match: `TM_CCOEFF_NORMED` ignores brightness, so the Attack button behind the target picker scores 0.96.
+
+`select_target.png` was cropped from `En/battle/battle-skill-target.png` (720p, 205×32). It's an `Images` entry (`SelectTarget`, one appended line in FGA's `Images.kt`) so FGA's `ImageLoader` and its EN fallback load it. JP needs its own copy (A2).
 
 ### Caching
 
-- `acquireLatestImage()` returns `null` when the screen hasn't changed. In that case, return the previous result without matching. While you stare at a static screen, classification costs nothing.
-- A result carries the frame timestamp. The worker's stale-frame rule (architecture section 3) uses it.
+- `acquireLatestImage()` returns `null` when the screen hasn't changed. `CaptureFrames` then keeps the previous frame and its `frameId`; `classify(frameId)` returns the previous result without matching. While you stare at a static screen, classification costs nothing.
+- Each frame carries its capture time (`Image.timestamp` = the SurfaceTexture time, `System.nanoTime` base). The worker's stale-frame rule (architecture section 3, `FreshFrameGate`) uses it.
 
 ### When it runs
 
@@ -53,14 +55,14 @@ S2 measures this on Waydroid and logs `FgoMapper/Classify: screen=battle 12ms`. 
 3. **Add** an `Images` entry. This is an FGA file, so keep the diff minimal with a `// fgomapper:` comment. If it's mapper-only, use a `MapperImages` enum in `:mapper` instead.
 4. **Add** a region in script space and a row in the classifier table above, in the right order.
 5. **Add** the `Screen` enum value and the JSON screen key (in [input-and-keymap.md](input-and-keymap.md) section 4 and the codec).
-6. **Test:** the instrumented test `ScreenClassifierTest` loads every PNG under `docs/reference-images/**/<screen>/` (packaged as androidTest assets) and asserts the classifier returns `<screen>`. Add your PNGs, and they're covered.
+6. **Test:** the instrumented test `ScreenClassifierTest` runs the production `ScreenDetector` over reference PNGs and asserts each returns its expected screen. `docs/reference-images` is too big to package whole, so `app/build.gradle.kts` (`classifierImages`) lists the files per expected screen id; add yours there. Run it with `./gradlew :app:connectedDebugAndroidTest` (Waydroid via adb); per-image results log as `FgoMapper/ClassifyTest`.
 
 ## 5. Master skills need a match
 
-FGA computes master-skill positions **relative to the matched `battle_menu` image**: the menu button moved between UI versions. The `RefResolver` for `master.*` must:
-1. find `battle_menu` in the current frame (already in hand during `battle` classification, so cache the match),
-2. compute the location from that match,
-3. if there's no match, do nothing and log it.
+FGA computes master-skill positions **relative to the matched `battle_menu` image**: the menu button moved between UI versions. The `RefResolver` for `master.*`:
+1. builds a fresh FGA `MasterLocations` on the same frame the screen was classified on, which runs FGA's own `battle_menu` search (one small match, only when a master key is pressed),
+2. takes the location from it,
+3. if there's no match (FGA would log `DefaultMasterOffset` and fall back to a default offset), does nothing and logs it.
 
 ## 6. Known hazards
 
@@ -71,3 +73,14 @@ FGA computes master-skill positions **relative to the matched `battle_menu` imag
 | Game UI updates change a button | templates are plain PNGs; re-capture with the recipe above, or merge FGA upstream ([decisions.md](decisions.md) ADR-006) |
 | JP-only text differences | JP override folder, EN fallback (FGA behaviour) |
 | Single-app capture on 14+ changes the frame size | `onCapturedContentResize` resizes the display and the ImageReader; `FgoGameAreaManager` recomputes |
+
+**Known gaps after S2** (reference images in `docs/reference-images/En`; measured with an OpenCV prototype of the same checks):
+
+| Screen / image | Result | Why, and when to fix |
+|---|---|---|
+| `support/02`, `support/03` (undimmed, current UI) | `other` (score 0.75 < 0.85) | FGA's `support_screen.png` predates the grey Return button. No support bindings until S7, which re-captures the template |
+| `result/02`, `result_drops/01`, `battle-result/*-exp`, `*-drops` | `other` | only `result`/`bond` are checked; `Space` is global anyway. Add FGA's `MasterExp`/drops checks if `result` gets its own keys |
+| `skill_confirm/01`, `battle_menu/01` (the Battle MENU dialog) | `battle` | dialogs over the dimmed battle UI; skill keys there tap behind the dialog. Give `skill_confirm` its own screen when labels show it (S3) |
+| `dialog_skip/01` | `story` | the dimmed SKIP pill still matches; `S` there taps SKIP then Yes |
+| `friend-summon/*` | `quest_menu` | `menu.png` is the generic MENU button; `quest_menu` has no keys yet (S7) |
+| JP | untested | no JP reference images yet; `select_target.png` has no JP copy (A2) |

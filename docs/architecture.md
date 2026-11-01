@@ -32,7 +32,7 @@ There are two Android components, and each has a separate life:
 | Component | Lives when | Responsible for |
 |---|---|---|
 | `TapperService` (FGA's, extended) | the user has enabled the accessibility service | keys, gestures, bubble and labels, foreground-app tracking |
-| `CaptureService` (FGA's `ScriptRunnerService`, reduced) | the user pressed **Start** and gave capture consent | the projection, GL fan-out, detection frames, recording |
+| `CaptureService` (new, modelled on FGA's `ScriptRunnerService` FGS handling) | the user pressed **Start** or `F2` and gave capture consent | the projection, GL fan-out, detection frames, recording |
 
 `TapperService` works without `CaptureService`. In that case the mapper runs in detection-off mode with the `global` keymap only ([SPEC](SPEC.md) section 4.7).
 
@@ -42,7 +42,7 @@ There are two Android components, and each has a separate life:
 |---|---|---|---|
 | `:libautomata` | pure Kotlin/JVM | FGA, **unchanged** | `Location`, `Region`, `Size`, `Scale`, `Transformer`, `GameAreaManager`, `ImageMatcher`, `ScreenshotManager`, `Swiper`, `Highlighter`, `Pattern` |
 | `:scripts` | pure Kotlin/JVM | FGA, **trimmed** | `FgoGameAreaManager`, `locations/*` (all kept, for upstream merges), `Images.kt`, `enums/GameServerEnum.kt` (EN/JP only), the enums/models `locations/*` needs, `IScriptMessages`, `FgoAutomataApi`. `entrypoints/*`, `modules/*`, `supportSelection` and OCR deleted. |
-| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; it will depend on `:libautomata` + `:scripts` from S2) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `KeyRouterCore` (gating and queue logic, no Android) |
+| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; `api` dependency on `:scripts`, which brings `:libautomata`) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `fgaLocations` (FGA's location graph wired by hand), `FreshFrameGate` (stale-frame rule), `KeyRouterCore` (gating and queue logic, no Android) |
 | `:prefs` | Android lib | FGA, **trimmed** | settings keys (flow-preferences) |
 | `:app` | Android app | FGA + **new** `io.github.fgomapper.*` | services, GL capture, recorder, overlays, Compose UI, Hilt wiring |
 
@@ -61,8 +61,10 @@ There are two Android components, and each has a separate life:
 └─ app/
    ├─ src/main/java/io/github/fate_grand_automata/…   FGA (trimmed)
    ├─ src/main/java/io/github/fgomapper/…             NEW
-   │   ├─ input/      KeyRouter (Android adapter), GestureExecutor, ForegroundTracker, ImeWatcher
-   │   ├─ capture/    CaptureService, GlFanout, EglCore, FullFrameRect (shader)
+   │   ├─ input/      KeyRouter (Android adapter), GestureExecutor, ForegroundTracker, ImeWatcher,
+   │   │              MapperWorker, ScreenDetector (FGA graph → ScreenClassifier + RefResolver)
+   │   ├─ capture/    CaptureService, CaptureConsentActivity, GlFanout, EglCore, FullFrameRect (shader),
+   │   │              CaptureFrames (FGA ScreenshotService over the detection ImageReader)
    │   ├─ record/     Recorder, AudioCapture, MuxerSink
    │   ├─ overlay/    OverlayHost, Bubble, LabelLayer, EditLayer, BubbleToolbar
    │   ├─ ui/         Compose screens: setup, home, keymaps, recordings, settings; theme/
@@ -95,7 +97,7 @@ sequenceDiagram
 - **The worker is single-threaded and FIFO.**
   - Queue depth is 4; extra presses are dropped with a log line.
   - Each action waits for its gesture-completion callback before the next one runs.
-- **Stale frames.** After any gesture, the worker waits for a frame newer than `gestureEnd + 250 ms`, up to 600 ms, before classifying. This stops a fast second key press from being read against the pre-tap screen. If no fresh frame arrives in time, it uses the latest frame.
+- **Stale frames.** After any gesture, the worker waits for a frame captured at or after `gestureEnd + 250 ms`, until `gestureEnd + 600 ms`, before classifying (`FreshFrameGate`, polling the ImageReader every 20 ms). This stops a fast second key press from being read against the pre-tap screen. If no fresh frame arrives in time (for example the tap changed nothing, so the VirtualDisplay produced no frame), it uses the latest frame. Frame times are `Image.timestamp`, the SurfaceTexture's `System.nanoTime`-based capture time.
 - **Detection off:** the screen is always `global`, so only global bindings apply.
 
 ## 4. Threads
@@ -129,7 +131,7 @@ UI and overlays observe `StateFlow`s and never poll services.
    - Show the bubble.
    - Pick the server from the package.
    - Start the 330 ms label refresh loop only if labels are visible.
-3. **Start detection** (Home button or bubble tap while detection is off):
+3. **Start detection** (`F2`, the FGA main-screen service button for now, later Home or a bubble tap while detection is off):
    - A transparent `CaptureConsentActivity` calls `createScreenCaptureIntent()`.
    - On `RESULT_OK`, start `CaptureService` in the foreground, then call `getMediaProjection`.
    - Register a `MediaProjection.Callback`.
@@ -180,6 +182,6 @@ The service receives window events from **all** apps: FGA's `packageNames` filte
 | Consent denied | detection-off mode; snackbar "Screen detection off: global keys only" |
 | Projection stopped mid-recording | finish the MP4 (muxer `stop()` in `onStop`), toast "Recording saved" |
 | Encoder can't be configured at the chosen size | fall back to 720p, then fail with a toast; detection unaffected |
-| `dispatchGesture` cancelled | log, no retry (no automation), worker continues |
+| `dispatchGesture` cancelled or rejected | log, no retry (no automation), worker continues. A rejected dispatch (`false`) never calls back, so FGA's `AccessibilityGestures` resumes at once instead of waiting forever |
 | Classifier exception | log, treat as `other`, continue |
 | Keymap JSON invalid on import | reject the whole file with the error line; never partially apply |
