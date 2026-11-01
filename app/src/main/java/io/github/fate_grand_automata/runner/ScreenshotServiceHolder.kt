@@ -1,13 +1,9 @@
 package io.github.fate_grand_automata.runner
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.media.projection.MediaProjectionManager
-import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
-import io.github.fate_grand_automata.imaging.MediaProjectionScreenshotService
 import io.github.fate_grand_automata.root.RootScreenshotService
 import io.github.fate_grand_automata.root.SuperUser
 import io.github.fate_grand_automata.scripts.FgoGameAreaManager
@@ -25,7 +21,6 @@ import io.github.lib_automata.ScreenshotService
 import io.github.lib_automata.Size
 import timber.log.Timber
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 @ServiceScoped
 class ScreenshotServiceHolder @Inject constructor(
@@ -52,35 +47,11 @@ class ScreenshotServiceHolder @Inject constructor(
 
         screenshotService = try {
             if (prefs.wantsMediaProjectionToken) {
-                // Cloning the Intent allows reuse.
-                // Otherwise, the Intent gets consumed and MediaProjection cannot be started multiple times.
-                val token = ScriptRunnerService.mediaProjectionToken?.clone() as Intent
+                // fgomapper: CaptureService owns the only MediaProjection (ADR-004); the FGA play
+                // button has no script to run, so it gets no screenshot service of its own
+                Timber.i("Screen capture runs in CaptureService")
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    // not allowed to reuse tokens on Android 14
-                    ScriptRunnerService.mediaProjectionToken = null
-                }
-
-                val mediaProjection =
-                    mediaProjectionManager.getMediaProjection(Activity.RESULT_OK, token)
-
-                if (mediaProjection == null) {
-                    Timber.e("MediaProjection is null, cannot prepare screenshot service")
-
-                    null
-                } else {
-                    val scaledSize = size * (scale ?: 1.0)
-                    val scaledDensity = (landscapeMetrics.densityDpi / (scale ?: 1.0)).roundToInt()
-
-                    MediaProjectionScreenshotService(
-                        context,
-                        mediaProjection,
-                        scaledSize,
-                        scaledDensity,
-                        storageProvider,
-                        colorManager
-                    )
-                }
+                null
             } else {
                 val rootSS = RootScreenshotService(
                     SuperUser(),

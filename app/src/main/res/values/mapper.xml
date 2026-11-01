@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fgomapper: FGO Mapper strings (English only until S8 decides on translations) -->
+<resources>
+    <string name="mapper_capture_channel">Screen detection</string>
+    <string name="mapper_capture_title">Screen detection on</string>
+</resources>

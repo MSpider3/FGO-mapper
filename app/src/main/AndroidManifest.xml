@@ -63,6 +63,19 @@
         </activity>
 
         <receiver android:name=".runner.ScriptRunnerNotification$NotificationReceiver" />
+
+        <!-- fgomapper: the one MediaProjection (ADR-004) and its consent trampoline -->
+        <service
+            android:name="io.github.fgomapper.capture.CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <activity
+            android:name="io.github.fgomapper.capture.CaptureConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

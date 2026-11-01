@@ -47,6 +47,7 @@ import io.github.fate_grand_automata.BuildConfig
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.runner.ScriptRunnerService
+import io.github.fgomapper.capture.CaptureService
 import io.github.fate_grand_automata.scripts.prefs.wantsMediaProjectionToken
 import io.github.fate_grand_automata.ui.Heading
 import io.github.fate_grand_automata.ui.HeadingButton
@@ -142,7 +143,8 @@ fun MainScreen(
         }
     }
 
-    val overlayServiceStarted by ScriptRunnerService.serviceStarted
+    // fgomapper: the button also shows CaptureService's state
+    val overlayServiceStarted = ScriptRunnerService.serviceStarted.value || CaptureService.running.value
     val accessibilityServiceStarted by TapperService.serviceStarted
 
     MainScreenContent(
@@ -170,6 +172,14 @@ private fun toggleOverlayService(
     showAccessibilityDisabled: () -> Unit,
     startMediaProjection: () -> Unit
 ) {
+    // fgomapper: screen capture is CaptureService's (ADR-004); without root the button toggles
+    // detection and needs neither the overlay permission nor a storage folder
+    if (vm.prefs.wantsMediaProjectionToken) {
+        requestNotifications()
+        CaptureService.toggle(context)
+        return
+    }
+
     if (!Settings.canDrawOverlays(context)) {
         showOverlayDisabled()
         return
