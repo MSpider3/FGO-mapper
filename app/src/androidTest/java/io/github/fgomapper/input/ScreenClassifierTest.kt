@@ -37,7 +37,7 @@ class ScreenClassifierTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val deps = EntryPointAccessors.fromApplication(instrumentation.targetContext, KeyRouter.Deps::class.java)
         val assets = instrumentation.context.assets
-        var window = Region(0, 0, 0, 0)
+        var window = Region(0, 0, 1, 1) // replaced per image; Region rejects a zero size
         val detector = ScreenDetector(deps.images(), deps.preferences()) { window }
 
         val failures = mutableListOf<String>()

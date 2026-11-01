@@ -64,7 +64,7 @@ Cost is roughly the number of `matchTemplate` calls times the search area, so ke
 3. **Add** an `Images` entry. This is an FGA file, so keep the diff minimal with a `// fgomapper:` comment. If it's mapper-only, use a `MapperImages` enum in `:mapper` instead.
 4. **Add** a region in script space and a row in the classifier table above, in the right order.
 5. **Add** the `Screen` enum value and the JSON screen key (in [input-and-keymap.md](input-and-keymap.md) section 4 and the codec).
-6. **Test:** the instrumented test `ScreenClassifierTest` runs the production `ScreenDetector` over reference PNGs and asserts each returns its expected screen. `docs/reference-images` is too big to package whole, so `app/build.gradle.kts` (`classifierImages`) lists the files per expected screen id; add yours there. Run it with `./gradlew :app:connectedDebugAndroidTest` (Waydroid via adb); per-image results log as `FgoMapper/ClassifyTest`.
+6. **Test:** the instrumented test `ScreenClassifierTest` runs the production `ScreenDetector` over reference PNGs and asserts each returns its expected screen. `docs/reference-images` is too big to package whole, so `app/build.gradle.kts` (`classifierImages`) lists the files per expected screen id; add yours there. Run it with `adb shell am instrument` as in [waydroid-dev.md](waydroid-dev.md) section 4 (the Gradle connected task misreports on Waydroid); per-image results log as `FgoMapper/ClassifyTest`.
 
 ## 5. Master skills need a match
 

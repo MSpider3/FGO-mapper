@@ -72,7 +72,7 @@ These work after S0, run from the repo root.
 ```bash
 ./gradlew :app:assembleDebug                      # build APK (arm64-v8a + x86_64)
 ./gradlew test                                    # JVM unit tests (:mapper, :libautomata)
-./gradlew :app:connectedDebugAndroidTest          # instrumented tests (needs Waydroid via adb)
+adb shell am instrument -w -r io.github.fgomapper.debug.test/androidx.test.runner.AndroidJUnitRunner  # instrumented tests after installing both APKs (see waydroid-dev.md §4; the Gradle connected task misreports on Waydroid)
 adb connect 192.168.240.112:5555                  # Waydroid (IP from `waydroid status`)
 adb install -r app/build/outputs/apk/debug/*.apk
 ```

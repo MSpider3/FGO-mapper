@@ -75,9 +75,15 @@ adb logcat -s 'FgoMapper/DebugKey:V' 'FgoMapper/Key:V' 'FgoMapper/Classify:V' 'F
 ### Instrumented tests
 
 ```bash
-./gradlew :app:connectedDebugAndroidTest            # ScreenClassifierTest over packaged reference PNGs
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r io.github.fgomapper.debug.test/androidx.test.runner.AndroidJUnitRunner   # expect "OK (1 test)"
 adb logcat -s 'FgoMapper/ClassifyTest:V'            # per-image screen and time
 ```
+
+- **Don't trust `./gradlew :app:connectedDebugAndroidTest` on Waydroid (AGP 9.4).** It reports "There were failing tests" even when its own report says 100 % passed and `am instrument` says OK. The cause is unknown (nothing in `--debug`).
+- That task also **uninstalls the app** afterwards, which removes it from the enabled accessibility services. Re-run the `settings put secure enabled_accessibility_services …` line from section 3 afterwards.
 
 ## 5. Spikes (before S1)
 

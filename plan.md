@@ -87,7 +87,7 @@ read slice in docs/roadmap.md
 | Layer | What | Command |
 |---|---|---|
 | JVM (`:mapper`) | keymap codec, `resolve`, gate truth table, ref mapping, coordinate math, `MuxerSink` | `./gradlew test` |
-| Instrumented (Waydroid via adb) | `ScreenClassifierTest` over `docs/reference-images/**`, recorder 10 s test | `./gradlew :app:connectedDebugAndroidTest` |
+| Instrumented (Waydroid via adb) | `ScreenClassifierTest` over `docs/reference-images/**`, recorder 10 s test | `adb shell am instrument …` ([waydroid-dev.md](docs/waydroid-dev.md) §4) |
 
 ### 4.2 Sending keys the way a user does
 
