@@ -49,8 +49,8 @@ class RefResolverTest {
     fun `support list swipe is a swipe`() {
         val down = assertIs<RefTarget.Swipe>(resolver().resolve("support.list.swipe"))
         val up = assertIs<RefTarget.Swipe>(resolver().resolve("support.list.swipe.reverse"))
-        // Reverse path, shifted down so it starts inside the list instead of on the filter bar.
-        val shift = Location(0, 150)
+        // Reverse path, shifted so it starts on the list cards instead of the filter bar / left margin.
+        val shift = Location(150, 150)
         assertEquals(RefTarget.Swipe(down.to + shift, down.from + shift), up)
         assertTrue(down.from.y > down.to.y, "finger moves up: the list scrolls down")
         assertEquals(RefResolver.swipeRefs, setOf("support.list.swipe", "support.list.swipe.reverse"))

@@ -47,12 +47,11 @@ class RefResolver(
         abc.zip(CommandCard.NP.list).forEach { (n, c) -> put("cards.np.$n") { tap(attack.clickLocation(c)) } }
         put("cards.back") { tap(attack.backClick) }
         // FGA's swipe scrolls the list down; the reverse scrolls back up. FGA's end point sits on the
-        // class-filter bar, and a drag that starts there doesn't move the list (seen on Waydroid),
-        // so the reverse runs the same path shifted down into the list.
+        // class-filter bar and left of the list cards, and a drag that starts there doesn't move the
+        // list (seen on Waydroid), so the reverse runs the same path shifted onto the cards.
         put(SUPPORT_SWIPE) { RefTarget.Swipe(locations.support.listSwipeStart, locations.support.listSwipeEnd) }
         put(SUPPORT_SWIPE_REVERSE) {
-            val down = Location(0, SUPPORT_REVERSE_SHIFT)
-            RefTarget.Swipe(locations.support.listSwipeEnd + down, locations.support.listSwipeStart + down)
+            RefTarget.Swipe(locations.support.listSwipeEnd + SUPPORT_REVERSE_SHIFT, locations.support.listSwipeStart + SUPPORT_REVERSE_SHIFT)
         }
         // FGA's skipStory: the SKIP pill, then Yes on the confirm dialog.
         put("story.skip") { RefTarget.Taps(listOf(locations.menuStorySkipClick, locations.menuStorySkipYesClick)) }
@@ -95,7 +94,7 @@ class RefResolver(
     companion object {
         private const val SUPPORT_SWIPE = "support.list.swipe"
         private const val SUPPORT_SWIPE_REVERSE = "support.list.swipe.reverse"
-        private const val SUPPORT_REVERSE_SHIFT = 150
+        private val SUPPORT_REVERSE_SHIFT = Location(150, 150)
 
         /** Refs that resolve to a swipe; known without a frame, so the key gate can treat them as repeatable. */
         val swipeRefs = setOf(SUPPORT_SWIPE, SUPPORT_SWIPE_REVERSE)
