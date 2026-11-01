@@ -166,6 +166,8 @@ The default label comes from the chord: `SPACE→␣`, `ENTER→⏎`, `ESCAPE→
 
 ## 8. Edit mode → file
 
-- In-game edits write `tap` actions with `anchor: "left"` in script space, using the inverse `Transformer`: screen point minus game-area offset, divided by scale.
-- Dragging an existing `ref` binding turns it into a `tap` at the new point, after a confirmation snackbar: "Replace default position?".
-- Saving happens on **Done**; **Cancel** discards the changes.
+- Edit mode works on the screen classified when it opens (`MapperWorker.snapshotForEdit`), in the keymap of the current server. Only that screen's section changes; `global` keys show dimmed there and can't be moved or deleted (a section can't unbind a global key). With detection off the screen is `global` itself, so global keys are editable.
+- **Keys:** while edit mode is open every key is consumed (`KeyRouter`), none reaches the game or the worker; a press assigns the pending "Press a key…" keycap, other presses do nothing. Modifier keys alone are ignored, so `Shift+1` assigns `SHIFT+1`. The UP of a key pressed in edit mode is consumed even after edit mode closes.
+- **Points:** a dragged or new keycap goes back to script space with the inverse transform (`GestureExecutor.toScript`: screen px minus the game-area offset, divided by the scale), then `EditPoints` picks the anchor by the third the point is in: left third → `left`, right third → `right` (x from the right edge), otherwise `center`. A swipe uses one anchor for both ends, `left` or `right` only when both ends are in that third. Points are clamped to the script area, so a saved edit always passes the codec (a `left` x never exceeds 2560 on a wide screen).
+- **Refs:** a ref keeps its ref unless its keycap is dragged; dragging turns a one-tap ref into a `tap` and a swipe ref into a `swipe` at the new point. There is no confirmation: Undo puts it back. Sequences (`taps`) and multi-tap refs (`story.skip`) can't be dragged, only deleted.
+- **Done** saves the section through `KeymapRepository` (nothing is written if nothing changed); a failed save keeps edit mode open. **Cancel** drops the changes, and so does FGO leaving the foreground.

@@ -1,6 +1,8 @@
 package io.github.fgomapper.input
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import dagger.hilt.EntryPoint
@@ -13,6 +15,7 @@ import io.github.fate_grand_automata.util.CutoutManager
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.KeyRouterCore
+import io.github.fgomapper.mapper.withScreen
 import io.github.fgomapper.keymap.KeymapRepository
 import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.overlay.OverlayHost
@@ -55,31 +58,46 @@ class KeyRouter(private val service: AccessibilityService) {
     private val worker: MapperWorker
     private val state = OverlayState()
     private val overlay: OverlayHost
+    private val main = Handler(Looper.getMainLooper())
+    private val editDowns = HashSet<Int>()
 
     init {
         val deps = EntryPointAccessors.fromApplication(service.applicationContext, Deps::class.java)
         keymaps = deps.keymaps()
         core = KeyRouterCore(keymap())
+        val gestures = GestureExecutor(service, deps.preferences(), deps.cutoutManager())
         worker = MapperWorker(
             ::keymap,
-            GestureExecutor(service, deps.preferences(), deps.cutoutManager()),
+            gestures,
             ScreenDetector(deps.images(), deps.preferences()) { deps.cutoutManager().getCutoutAppliedRegion() },
             service.applicationContext,
             server = { state.server.value ?: foreground.server },
             isPaused = { core.paused },
             overlay = state,
+            onEdit = { main.post { overlay.startEdit() } },
         )
-        overlay = OverlayHost(service, state, deps.display()) {
-            core.togglePause()
-            state.paused.value = core.paused
-        }
+        overlay = OverlayHost(
+            service, state, deps.display(),
+            togglePause = {
+                core.togglePause()
+                state.paused.value = core.paused
+            },
+            requestEdit = {
+                val server = server()
+                worker.snapshotForEdit(server, keymaps.keymap(server).value) { start -> main.post { overlay.beginEdit(start) } }
+            },
+            save = { server, screen, section -> keymaps.update(server) { it.withScreen(screen, section) } },
+            toScript = gestures::toScript,
+        )
         refreshForeground() // FGO may already be in front when the service (re)binds
         overlay.setShown(foreground.fgoForeground)
         active = this
     }
 
     /** The toolbar's server, else the FGO package last in front; EN before any FGO was seen. */
-    private fun keymap() = keymaps.keymap(KeymapServer.of(state.server.value ?: foreground.server)).value
+    private fun server() = KeymapServer.of(state.server.value ?: foreground.server)
+
+    private fun keymap() = keymaps.keymap(server()).value
 
     // Window-state events only fire on a change, so also read the active window's package.
     private fun refreshForeground() {
@@ -93,6 +111,18 @@ class KeyRouter(private val service: AccessibilityService) {
             KeyEvent.ACTION_UP -> false
             else -> return false
         }
+        // Edit mode owns the keyboard: a press assigns the pending keycap, nothing reaches the game.
+        if (overlay.editing) {
+            if (down) {
+                editDowns += event.keyCode
+                if (event.repeatCount == 0 && !KeyEvent.isModifierKey(event.keyCode)) overlay.onEditKey(chordOf(event))
+            } else {
+                editDowns -= event.keyCode
+            }
+            return true
+        }
+        // A key pressed in edit mode and released after it: the game never saw its DOWN.
+        if (!down && editDowns.remove(event.keyCode)) return true
         val chord = chordOf(event)
         val fgo = foreground.fgoForeground
         val imeVisible = ime.imeVisible

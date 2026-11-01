@@ -42,7 +42,7 @@ There are two Android components, and each has a separate life:
 |---|---|---|---|
 | `:libautomata` | pure Kotlin/JVM | FGA, **unchanged** | `Location`, `Region`, `Size`, `Scale`, `Transformer`, `GameAreaManager`, `ImageMatcher`, `ScreenshotManager`, `Swiper`, `Highlighter`, `Pattern` |
 | `:scripts` | pure Kotlin/JVM | FGA, **trimmed** | `FgoGameAreaManager`, `locations/*` (all kept, for upstream merges), `Images.kt`, `enums/GameServerEnum.kt` (EN/JP only), the enums/models `locations/*` needs, `IScriptMessages`, `FgoAutomataApi`. `entrypoints/*`, `modules/*`, `supportSelection` and OCR deleted. |
-| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; `api` dependency on `:scripts`, which brings `:libautomata`) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `fgaLocations` (FGA's location graph wired by hand), `FreshFrameGate` (stale-frame rule), `KeyRouterCore` (gating and queue logic, no Android) |
+| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; `api` dependency on `:scripts`, which brings `:libautomata`) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `KeymapStore` (atomic file save, default fallback), `KeymapEdits` (`with`, `withScreen`, `EditPoints`), `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `fgaLocations` (FGA's location graph wired by hand), `FreshFrameGate` (stale-frame rule), `KeyRouterCore` (gating and queue logic, no Android) |
 | `:prefs` | Android lib | FGA, **trimmed** | settings keys (flow-preferences) |
 | `:app` | Android app | FGA + **new** `io.github.fgomapper.*` | services, GL capture, recorder, overlays, Compose UI, Hilt wiring |
 
@@ -66,9 +66,10 @@ There are two Android components, and each has a separate life:
    │   ├─ capture/    CaptureService, CaptureConsentActivity, GlFanout, EglCore, FullFrameRect (shader),
    │   │              CaptureFrames (FGA ScreenshotService over the detection ImageReader)
    │   ├─ record/     Recorder, AudioCapture, MuxerSink
+   │   ├─ keymap/     KeymapRepository (user keymap files, StateFlow per server, SAF import/export)
    │   ├─ overlay/    OverlayHost (windows), OverlayState (shared flows), OverlayUi (Bubble, BubbleToolbar,
-   │   │              LabelLayer); EditLayer in S5
-   │   ├─ ui/         Compose screens: setup, home, keymaps, recordings, settings; theme/
+   │   │              LabelLayer), EditLayer + EditSession (edit mode)
+   │   ├─ ui/         Compose screens: keymaps/ (S5); later setup, home, recordings, settings; theme/
    │   └─ di/         Hilt modules
    └─ src/main/assets/{En,Jp}/  FGA templates      keymaps/default.json
 ```
@@ -118,7 +119,7 @@ sequenceDiagram
 | State | Owner | Persisted |
 |---|---|---|
 | active server (auto/EN/JP) | `ForegroundTracker`; the toolbar override in `OverlayState.server` | override: pref |
-| keymaps | `KeymapRepository` (`:app`) → `filesDir/keymaps/{en,jp}.json`, seeded from `assets/keymaps/default.json` | file |
+| keymaps | `KeymapRepository` (`:app`, Hilt singleton, one `StateFlow` per server) → `filesDir/keymaps/{en,jp}.json`; no file means `assets/keymaps/default.json` | file |
 | labels visible, bubble position | `OverlayState` / `OverlayHost` → `SharedPreferences` `fgomapper_overlay` | pref |
 | paused | `KeyRouterCore`, mirrored to `OverlayState.paused` | no |
 | current screen | `ScreenClassifier` last result (StateFlow) | no |

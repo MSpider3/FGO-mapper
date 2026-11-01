@@ -26,6 +26,9 @@ class OverlayState {
 
     val labels = MutableStateFlow(Labels(Screen.GLOBAL, emptyList()))
 
+    /** Edit mode is open: its layer replaces the labels, so the classify loop stops (the screen stays put). */
+    val editing = MutableStateFlow(false)
+
     /** Keys whose press just tapped or swiped, so their keycap pulses (ui-design §4.5). */
     val acted = MutableSharedFlow<KeyChord>(extraBufferCapacity = 4)
 
@@ -35,6 +38,8 @@ class OverlayState {
         val editRequested = MutableStateFlow(false)
     }
 
-    val labelsLive = combine(labelsVisible, fgoForeground, paused) { visible, fgo, paused -> visible && fgo && !paused }
+    val labelsLive = combine(labelsVisible, fgoForeground, paused, editing) { visible, fgo, paused, editing ->
+        visible && fgo && !paused && !editing
+    }
         .distinctUntilChanged()
 }

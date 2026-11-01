@@ -3,6 +3,7 @@ package io.github.fgomapper.input
 import android.content.Context
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fgomapper.capture.CaptureService
+import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.mapper.FreshFrameGate
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.Keycaps
@@ -13,6 +14,8 @@ import io.github.fgomapper.mapper.Plan
 import io.github.fgomapper.mapper.RefTarget
 import io.github.fgomapper.mapper.Screen
 import io.github.fgomapper.mapper.isSwipe
+import io.github.fgomapper.overlay.EditCap
+import io.github.fgomapper.overlay.EditStart
 import io.github.fgomapper.overlay.Labels
 import io.github.fgomapper.overlay.OverlayState
 import io.github.fgomapper.overlay.ShownKeycap
@@ -47,6 +50,8 @@ class MapperWorker(
     private val server: () -> GameServer?,
     private val isPaused: () -> Boolean,
     private val overlay: OverlayState,
+    /** The `mapper: edit` key; called on this thread. */
+    private val onEdit: () -> Unit,
 ) {
     private val gate = FreshFrameGate()
 
@@ -136,18 +141,7 @@ class MapperWorker(
      */
     private fun refreshLabels() {
         val (screen, detection) = classify(waitFresh = false)
-        val keycaps = Keycaps.of(keymap(), screen) { ref -> runCatching { detection?.resolve(ref) }.getOrNull() }
-        val labels = Labels(
-            screen,
-            keycaps.map { cap ->
-                val points = when (val plan = cap.plan) {
-                    is Plan.Taps -> plan.at.map { (at, anchor) -> gestures.toScreen(at, anchor) }
-                    is Plan.Swipe -> listOf(gestures.toScreen(plan.from, plan.anchor), gestures.toScreen(plan.to, plan.anchor))
-                    else -> error("Keycaps only holds taps and swipes")
-                }
-                ShownKeycap(cap.chord, cap.text, points, cap.plan is Plan.Swipe)
-            },
-        )
+        val labels = Labels(screen, shown(keymap(), screen, detection).map { (cap, points) -> ShownKeycap(cap.chord, cap.text, points, cap.plan is Plan.Swipe) })
         if (labels == overlay.labels.value) return
         overlay.labels.value = labels
         // Device check: compare these px with a screenshot.
@@ -156,6 +150,35 @@ class MapperWorker(
             labels.keycaps.take(4).joinToString { "${it.text}@${it.points[0].x},${it.points[0].y}" },
         )
     }
+
+    /**
+     * Edit mode (ui-design §4.4): classify once and hand [keymap]'s keycaps for that screen to
+     * [onReady], on this thread. Runs between presses like the label loop.
+     */
+    fun snapshotForEdit(server: KeymapServer, keymap: Keymap, onReady: (EditStart) -> Unit) {
+        scope.launch {
+            try {
+                val (screen, detection) = classify(waitFresh = true)
+                val section = keymap.screens[screen].orEmpty()
+                val caps = shown(keymap, screen, detection).map { (cap, points) ->
+                    EditCap(cap.chord, keymap.resolve(screen, cap.chord)!!, points, cap.plan is Plan.Swipe, cap.chord in section)
+                }
+                onReady(EditStart(server, screen, section, caps))
+            } catch (e: Exception) {
+                Timber.tag("FgoMapper/Edit").e(e, "can't open edit mode")
+            }
+        }
+    }
+
+    /** Each keycap with its screen px, placed by the same resolve and transform a press uses. */
+    private fun shown(keymap: Keymap, screen: Screen, detection: ScreenDetector.Detection?) =
+        Keycaps.of(keymap, screen) { ref -> runCatching { detection?.resolve(ref) }.getOrNull() }.map { cap ->
+            cap to when (val plan = cap.plan) {
+                is Plan.Taps -> plan.at.map { (at, anchor) -> gestures.toScreen(at, anchor) }
+                is Plan.Swipe -> listOf(gestures.toScreen(plan.from, plan.anchor), gestures.toScreen(plan.to, plan.anchor))
+                else -> error("Keycaps only holds taps and swipes")
+            }
+        }
 
     /** Null while detection is off (no capture, no frame yet, no FGO server): `global` only. */
     private fun detect(waitFresh: Boolean): ScreenDetector.Detection? {
@@ -183,7 +206,7 @@ class MapperWorker(
                 MapperCommand.TOGGLE_DETECTION -> CaptureService.toggle(context)
                 MapperCommand.TOGGLE_LABELS -> overlay.labelsVisible.update { !it }
                 MapperCommand.TOGGLE_RECORD -> Timber.tag(TAG).i("toggle_record not built yet") // TODO(S6): recorder
-                MapperCommand.EDIT -> Timber.tag(TAG).i("edit not built yet") // TODO(S5): edit mode
+                MapperCommand.EDIT -> onEdit()
             }
         }
     }

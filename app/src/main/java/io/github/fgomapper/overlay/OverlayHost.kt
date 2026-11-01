@@ -14,13 +14,21 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
 import androidx.compose.animation.core.animate
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.core.content.edit
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.FakedComposeView
 import io.github.fgomapper.capture.CaptureService
+import io.github.fgomapper.keymap.KeymapServer
+import io.github.fgomapper.mapper.Action
+import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.Keycaps
+import io.github.fgomapper.mapper.Point
+import io.github.fgomapper.mapper.Screen
 import io.github.fgomapper.ui.theme.motionScheme
 import io.github.lib_automata.Location
 import io.github.lib_automata.Size
@@ -44,6 +52,12 @@ class OverlayHost(
     private val state: OverlayState,
     private val display: DisplayHelper,
     private val togglePause: () -> Unit,
+    /** Asks the worker for an [EditStart]; it comes back through [beginEdit]. */
+    private val requestEdit: () -> Unit,
+    /** Writes an edited screen section to the keymap file. */
+    private val save: suspend (KeymapServer, Screen, Map<KeyChord, Action>) -> Unit,
+    /** Screen px → absolute script point and script width (GestureExecutor.toScript). */
+    private val toScript: (Location) -> Pair<Point, Int>,
 ) {
     private val windows = service.getSystemService(WindowManager::class.java)
     private val prefs = service.getSharedPreferences("fgomapper_overlay", Context.MODE_PRIVATE)
@@ -54,6 +68,7 @@ class OverlayHost(
     private val closeToolbar = Runnable { setToolbar(false) }
     private var snap: Job? = null
 
+    private val editParams = params(LayoutParams.MATCH_PARENT, LayoutParams.FLAG_LAYOUT_IN_SCREEN)
     private val labelParams = params(LayoutParams.MATCH_PARENT, LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN)
     private val bubbleParams = params(LayoutParams.WRAP_CONTENT, LayoutParams.FLAG_NOT_TOUCH_MODAL)
     private val toolbarParams = params(
@@ -72,10 +87,17 @@ class OverlayHost(
             BubbleToolbar(
                 state,
                 onTogglePause = togglePause,
+                onEdit = ::startEdit,
                 onDetection = { CaptureService.toggle(service) },
                 onClose = { setToolbar(false) },
             )
         }
+    }
+
+    private var session by mutableStateOf<EditSession?>(null)
+    private var saving = false
+    private val editLayer = FakedComposeView(service) {
+        OverlayTheme { session?.let { EditLayer(it, onDone = ::finishEdit, onCancel = { endEdit("cancelled", restore = true) }) } }
     }
 
     // Any touch keeps the toolbar open another 4 s; a touch outside it closes it (ui-design §4.3).
@@ -114,7 +136,14 @@ class OverlayHost(
                 remove(labelLayer.view)
                 return
             }
+            // The app's "Edit in game". shortcut: a fixed wait for FGO's first frame after the switch;
+            // wait for a frame newer than the switch if 700 ms proves too short.
+            if (OverlayState.editRequested.value) {
+                OverlayState.editRequested.value = false
+                handler.postDelayed(::startEdit, EDIT_REQUEST_DELAY_MS)
+            }
         } else {
+            endEdit("FGO left the foreground, edits dropped", restore = false)
             setToolbar(false)
             snap?.cancel()
             remove(bubble.view)
@@ -127,8 +156,65 @@ class OverlayHost(
     fun close() {
         setShown(false)
         scope.cancel()
-        handler.removeCallbacks(closeToolbar)
-        listOf(labelLayer, bubble, toolbar).forEach { it.close() }
+        handler.removeCallbacksAndMessages(null)
+        listOf(labelLayer, bubble, toolbar, editLayer).forEach { it.close() }
+    }
+
+    /** Edit mode owns the keyboard (KeyRouter routes every key to [onEditKey]). */
+    val editing get() = session != null
+
+    fun onEditKey(chord: KeyChord) {
+        session?.onKey(chord)
+    }
+
+    /** The toolbar's Edit, the `edit` key, or the app's "Edit in game". */
+    fun startEdit() {
+        if (!shown || session != null) return
+        setToolbar(false)
+        requestEdit()
+    }
+
+    /** The worker's snapshot of the screen to edit; the edit layer replaces the labels and the bubble. */
+    fun beginEdit(start: EditStart) {
+        if (!shown || session != null) return
+        session = EditSession(start, toScript)
+        remove(bubble.view)
+        remove(labelLayer.view)
+        if (!add(editLayer.view, editParams)) return endEdit("no edit window", restore = true)
+        state.editing.value = true
+        Timber.tag(EDIT_TAG).i(
+            "edit %s screen=%s own=%d shown=%d", start.server.key, start.screen.key, start.section.size, start.caps.size,
+        )
+    }
+
+    private fun finishEdit() {
+        val s = session ?: return
+        if (!s.changed) return endEdit("done, nothing changed", restore = true)
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                save(s.server, s.screen, s.section)
+                endEdit("saved ${s.section.size} bindings on ${s.screen.key}", restore = true)
+            } catch (e: Exception) {
+                // Edit mode stays open, so nothing is lost: Done again retries, Cancel drops it.
+                Timber.tag(EDIT_TAG).e(e, "save failed")
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    private fun endEdit(why: String, restore: Boolean) {
+        if (session == null) return
+        session = null
+        state.editing.value = false
+        remove(editLayer.view)
+        if (restore && shown) {
+            add(labelLayer.view, labelParams)
+            add(bubble.view, bubbleParams)
+        }
+        Timber.tag(EDIT_TAG).i("edit ended: %s", why)
     }
 
     /** With detection off a tap starts it (consent) instead: labels without detection show `global` only. */
@@ -227,6 +313,8 @@ class OverlayHost(
 
     private companion object {
         const val TAG = "FgoMapper/Overlay"
+        const val EDIT_TAG = "FgoMapper/Edit"
+        const val EDIT_REQUEST_DELAY_MS = 700L
         const val TOOLBAR_IDLE_MS = 4000L
         const val KEY_LABELS = "labels_visible"
         const val KEY_SERVER = "server"

@@ -95,6 +95,27 @@ adb shell dumpsys window windows | grep -A3 'Window{.*fgomapper'   # bubble + la
 
 Overlay prefs (labels on/off, bubble position, server override) live in `shared_prefs/fgomapper_overlay.xml`.
 
+### Keymaps and edit mode (S5)
+
+User keymaps are `files/keymaps/en.json` and `jp.json` in the app's data folder; no file means the bundled default. Saves write `<name>.json.tmp` and rename it, so a leftover `.tmp` means a crash mid-save.
+
+```bash
+adb shell run-as io.github.fgomapper.debug ls -l files/keymaps/
+adb shell run-as io.github.fgomapper.debug cat files/keymaps/en.json
+adb shell run-as io.github.fgomapper.debug rm files/keymaps/en.json        # same as Reset (restart the service to reload)
+adb logcat -s 'FgoMapper/Keymap:V' 'FgoMapper/Edit:V' 'FgoMapper/Key:V' AndroidRuntime:E
+# FgoMapper/Keymap: loaded en custom=true
+# FgoMapper/Keymap: saved /data/user/0/io.github.fgomapper.debug/files/keymaps/en.json: 41 bindings
+# FgoMapper/Keymap: user keymap skipped, using the default: en.json: screens.battle.1: …   (corrupt file)
+# FgoMapper/Edit: edit en screen=battle own=13 shown=17
+# FgoMapper/Edit: add at px Location(x=…, y=…)
+# FgoMapper/Edit: assign SHIFT+1 → {"tap":[…],"anchor":"left"} (px …)
+# FgoMapper/Edit: move 1 → {"tap":[…],"anchor":"left"}
+# FgoMapper/Edit: edit ended: saved 14 bindings on battle
+```
+
+Edit mode: long-press the bubble (`adb shell input swipe X Y X Y 1000` on it), tap Edit; the toolbar sits bottom-centre (Add, Undo, Done, Cancel). Key presses for assignment work through the debug key hook. A pushed file is read only at service start (`adb shell run-as … cp /sdcard/… files/keymaps/en.json`, then toggle the accessibility service).
+
 ### Instrumented tests
 
 ```bash

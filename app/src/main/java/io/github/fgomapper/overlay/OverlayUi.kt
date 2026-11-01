@@ -223,6 +223,7 @@ private class MorphShape(private val morph: Morph, private val progress: Float) 
 fun BubbleToolbar(
     state: OverlayState,
     onTogglePause: () -> Unit,
+    onEdit: () -> Unit,
     onDetection: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -237,8 +238,7 @@ fun BubbleToolbar(
         IconToggleButton(checked = labels, onCheckedChange = { state.labelsVisible.value = it }) {
             Icon(Icons.Filled.Keyboard, stringResource(R.string.mapper_overlay_labels))
         }
-        // TODO(S5): edit mode
-        IconButton(onClick = {}, enabled = false) {
+        IconButton(onClick = onEdit) {
             Icon(Icons.Filled.Edit, stringResource(R.string.mapper_overlay_edit))
         }
         // TODO(S6): start/stop recording; the ● becomes the bubble's error badge while recording.
@@ -407,7 +407,7 @@ private fun TapDot(n: Int) {
 }
 
 @Composable
-private fun ScreenPill(screen: Screen, modifier: Modifier) {
+internal fun ScreenPill(screen: Screen, modifier: Modifier) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,

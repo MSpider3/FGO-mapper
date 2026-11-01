@@ -122,6 +122,12 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
   2. **Action type:** a `ButtonGroup` with Tap, Swipe, Sequence, Named, Back and Mapper.
   3. **Fields per type:** x/y with an anchor ButtonGroup (Left/Center/Right), a ref dropdown (`ExposedDropdownMenuBox`), or a list of steps.
   4. Save (FilledButton) or Cancel (TextButton). Validation errors appear inline as supporting text.
+- **Built (S5):**
+  - Reached from FGA's Home ("Keymaps" row, above More options) until S8 brings `NavigationSuiteScaffold`. The EN/JP and action-type groups are connected `ToggleButton` rows (`ButtonGroupDefaults.connected*ButtonShapes`); the header split button is `SplitButtonLayout` with tonal halves.
+  - The list counts each screen's own bindings. Delete in the overflow menu has no undo; Reset asks first.
+  - Sequence steps are text fields, one per step (at most 4): a ref name or `x,y` (left-anchored, no per-step anchor). The binding's `label` isn't editable; editing keeps it.
+  - Save runs the binding through the keymap codec; its message, with the JSON path trimmed, is the inline error. Results and errors of export, import and reset show in a snackbar.
+  - The key field can't capture the pause chord (`SCROLL_LOCK`): the gate consumes it in every app.
 
 ### 3.4 Recordings
 
@@ -206,6 +212,11 @@ A **HorizontalFloatingToolbar** (vibrant colors) next to the bubble, on the side
 - **Drag:** moves the keycap.
 - **Long-press:** delete, with an Undo pill at the top.
 - Edits apply to the **currently detected screen**, which is shown in the screen-name pill (always visible in edit mode).
+- **Built (S5):** the edit layer is one full-screen touchable window holding the keycaps, the pill, the Undo pill and the toolbar (Add is an `IconToggleButton`; Undo, Done and Cancel are `IconButton`s).
+  - Only the screen's own keycaps are `primaryContainer`; the drag handle (`DragIndicator`) shows on those that can move (a tap, a one-tap ref, a swipe). Keycaps inherited from `global` stay in the label style at 60% alpha and don't react.
+  - While Add is armed, a "Tap where the key should press" hint sits under the pill. The pending keycap's outline pulses (`rememberInfiniteTransition`, 600 ms).
+  - Not drawn in edit mode: swipe arrows and sequence dots.
+  - Opening: toolbar Edit, a key bound to `{ "mapper": "edit" }` (none by default), or the app's **Edit in game**, which launches FGO and opens edit mode 700 ms after it comes to the front.
 
 ### 4.5 Feedback
 

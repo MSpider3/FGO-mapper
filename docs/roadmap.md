@@ -11,7 +11,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S2 | Capture pipeline + screen classifier + per-screen keymaps | ✅ |
 | S3 | Overlay: bubble, labels, toolbar | ✅ |
 | S4 | Keyboard scrolling | 🟨 |
-| S5 | Keymap editing (overlay + app) + import/export | ⬜ |
+| S5 | Keymap editing (overlay + app) + import/export | 🟨 |
 | S6 | Recording | ⬜ |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
 | S8 | App UI polish, setup flow, release build | ⬜ |
@@ -148,7 +148,12 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - A binding added in game survives an app restart.
 - Export → reset → import restores it.
 
-**Notes:** —
+**Notes:**
+- Code done (2026-11-02), device check pending. JVM tests: `KeymapStoreTest` (atomic save, corrupt-file fallback, reset, export → reset → import), `KeymapEditsTest` (section edits, anchors, moved refs and swipes), `RefResolverTest` (every listed ref resolves).
+- `KeymapRepository` (Hilt singleton): `filesDir/keymaps/{en,jp}.json`, no copy of the default (reset deletes the file), a `StateFlow` per server that the key gate and worker read on every press, so a save applies without restarting the service ([input-and-keymap.md](input-and-keymap.md) §4).
+- App: Home → Keymaps (EN/JP, per-screen counts, Export ▾ Import / Reset), screen detail (bindings, Add binding, Edit in game) and the binding sheet ([ui-design.md](ui-design.md) §3.3 "Built"). Entry is a row on FGA's Home until S8's navigation.
+- Overlay edit mode on the toolbar's Edit ([ui-design.md](ui-design.md) §4.4 "Built", [input-and-keymap.md](input-and-keymap.md) §8): own keycaps drag / long-press delete, Add → tap → key, Undo, Done saves, Cancel or leaving FGO drops. Anchors are picked by screen third.
+- Fixed on the way: our own `MainActivity` counted as "FGO still in front", so bound keys were eaten in the app after switching from FGO.
 
 ## S6 — Recording
 

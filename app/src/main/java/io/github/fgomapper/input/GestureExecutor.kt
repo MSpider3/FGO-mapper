@@ -16,8 +16,8 @@ import timber.log.Timber
 import kotlin.time.Duration
 
 /**
- * Runs one gesture through FGA's [AccessibilityGestures] and blocks until it completes.
- * Call from the worker thread only.
+ * Runs one gesture through FGA's [AccessibilityGestures] and blocks until it completes: call
+ * [tap], [swipe] and [back] from the worker thread only. [toScreen] / [toScript] are plain math.
  */
 class GestureExecutor(
     private val service: AccessibilityService,
@@ -44,16 +44,32 @@ class GestureExecutor(
      * layer places keycaps with this too, so a keycap sits exactly where its key taps.
      */
     fun toScreen(p: Point, anchor: Anchor): Location {
+        val g = geometry()
+        // Same as FGA ScriptAreaTransforms.scriptArea / xFromCenter / xFromRight (that class needs a script run).
+        val x = when (anchor) {
+            Anchor.LEFT -> p.x
+            Anchor.CENTER -> p.x + g.scriptArea.center.x
+            Anchor.RIGHT -> p.x + g.scriptArea.right
+        }
+        return RealTransformer(g.gameArea, g.scale).toScreen(Location(x, p.y))
+    }
+
+    /**
+     * Screen px → absolute (left-anchored) script point, the inverse of [toScreen], plus the script
+     * area's width for re-anchoring (EditPoints). Edit mode stores dragged keycaps with it.
+     */
+    fun toScript(px: Location): Pair<Point, Int> {
+        val g = geometry()
+        val p = (px - g.gameArea.gameArea.location) * (1 / g.scale.scriptToScreen)
+        return Point(p.x, p.y) to g.scriptArea.width
+    }
+
+    private class Geometry(val gameArea: FgoGameAreaManager, val scale: RealScale, val scriptArea: Region)
+
+    private fun geometry(): Geometry {
         val window = cutoutManager.getCutoutAppliedRegion()
         val gameArea = FgoGameAreaManager(gameSizeWithBorders = window.size, offset = { window.location })
         val scale = RealScale(gameArea)
-        // Same as FGA ScriptAreaTransforms.scriptArea / xFromCenter / xFromRight (that class needs a script run).
-        val scriptArea = Region(Location(), gameArea.gameArea.size * (1 / scale.scriptToScreen))
-        val x = when (anchor) {
-            Anchor.LEFT -> p.x
-            Anchor.CENTER -> p.x + scriptArea.center.x
-            Anchor.RIGHT -> p.x + scriptArea.right
-        }
-        return RealTransformer(gameArea, scale).toScreen(Location(x, p.y))
+        return Geometry(gameArea, scale, Region(Location(), gameArea.gameArea.size * (1 / scale.scriptToScreen)))
     }
 }
