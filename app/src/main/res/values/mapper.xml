@@ -3,4 +3,27 @@
 <resources>
     <string name="mapper_capture_channel">Screen detection</string>
     <string name="mapper_capture_title">Screen detection on</string>
+
+    <!-- In-game overlay (ui-design §4) -->
+    <string name="mapper_overlay_bubble">FGO Mapper: tap for key labels, hold for the toolbar</string>
+    <string name="mapper_overlay_labels">Key labels</string>
+    <string name="mapper_overlay_edit">Edit keys</string>
+    <string name="mapper_overlay_record">Record</string>
+    <string name="mapper_overlay_pause">Pause keys</string>
+    <string name="mapper_overlay_server">Server</string>
+    <string name="mapper_overlay_server_auto">Auto</string>
+    <string name="mapper_overlay_detection">Screen detection</string>
+    <string name="mapper_overlay_close">Close</string>
+    <string name="mapper_overlay_key">Key %1$s</string>
+
+    <!-- Screen-name pill: the detected screen -->
+    <string name="mapper_screen_global">Detection off</string>
+    <string name="mapper_screen_battle">Battle</string>
+    <string name="mapper_screen_cards">Card select</string>
+    <string name="mapper_screen_servant_target">Skill target</string>
+    <string name="mapper_screen_story">Story</string>
+    <string name="mapper_screen_result">Result</string>
+    <string name="mapper_screen_support">Support</string>
+    <string name="mapper_screen_quest_menu">Quest menu</string>
+    <string name="mapper_screen_other">Other</string>
 </resources>

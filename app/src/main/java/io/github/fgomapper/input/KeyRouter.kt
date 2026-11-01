@@ -10,15 +10,19 @@ import dagger.hilt.components.SingletonComponent
 import io.github.fate_grand_automata.scripts.IImageLoader
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.util.CutoutManager
+import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.KeyRouterCore
 import io.github.fgomapper.mapper.Keymap
 import io.github.fgomapper.mapper.KeymapCodec
+import io.github.fgomapper.overlay.OverlayHost
+import io.github.fgomapper.overlay.OverlayState
 import timber.log.Timber
 
 /**
  * Android side of the key path, owned by TapperService: builds the chord, asks [KeyRouterCore],
- * and hands consumed presses to [MapperWorker].
+ * and hands consumed presses to [MapperWorker]. Also owns the in-game overlay, which needs the
+ * same foreground and pause state.
  */
 class KeyRouter(private val service: AccessibilityService) {
     // TapperService is FGA's and not a Hilt entry point; this avoids touching its declaration.
@@ -28,6 +32,7 @@ class KeyRouter(private val service: AccessibilityService) {
         fun preferences(): IPreferences
         fun cutoutManager(): CutoutManager
         fun images(): IImageLoader
+        fun display(): DisplayHelper
     }
 
     companion object {
@@ -40,6 +45,8 @@ class KeyRouter(private val service: AccessibilityService) {
     private val ime = ImeWatcher(service)
     private val core: KeyRouterCore
     private val worker: MapperWorker
+    private val state = OverlayState()
+    private val overlay: OverlayHost
 
     init {
         val deps = EntryPointAccessors.fromApplication(service.applicationContext, Deps::class.java)
@@ -56,10 +63,16 @@ class KeyRouter(private val service: AccessibilityService) {
             GestureExecutor(service, deps.preferences(), deps.cutoutManager()),
             ScreenDetector(deps.images(), deps.preferences()) { deps.cutoutManager().getCutoutAppliedRegion() },
             service.applicationContext,
-            server = { foreground.server },
+            server = { state.server.value ?: foreground.server },
             isPaused = { core.paused },
+            overlay = state,
         )
+        overlay = OverlayHost(service, state, deps.display()) {
+            core.togglePause()
+            state.paused.value = core.paused
+        }
         refreshForeground() // FGO may already be in front when the service (re)binds
+        overlay.setShown(foreground.fgoForeground)
         active = this
     }
 
@@ -84,6 +97,7 @@ class KeyRouter(private val service: AccessibilityService) {
         val repeat = event.repeatCount > 0
         val verdict = core.onKey(chord, down, repeat, event.eventTime, fgo, imeVisible)
         if (verdict == KeyRouterCore.Verdict.ACT) worker.submit(KeyPress(chord, repeat, core.mayLog(fgo, imeVisible)))
+        state.paused.value = core.paused // the pause key flips it in onKey
         return verdict != KeyRouterCore.Verdict.PASS
     }
 
@@ -92,12 +106,14 @@ class KeyRouter(private val service: AccessibilityService) {
             event.packageName?.let { foreground.onWindowStateChanged(it.toString()) }
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) refreshForeground()
+        overlay.setShown(foreground.fgoForeground)
         // IME state only matters while FGO is foreground; skip the binder calls otherwise.
         if (foreground.fgoForeground) ime.recheck()
     }
 
     fun close() {
         if (active === this) active = null
+        overlay.close()
         worker.close()
     }
 }

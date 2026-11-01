@@ -4,21 +4,26 @@ import android.content.Context
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fgomapper.capture.CaptureService
 import io.github.fgomapper.mapper.Action
-import io.github.fgomapper.mapper.Anchor
 import io.github.fgomapper.mapper.FreshFrameGate
 import io.github.fgomapper.mapper.KeyChord
+import io.github.fgomapper.mapper.Keycaps
 import io.github.fgomapper.mapper.Keymap
 import io.github.fgomapper.mapper.KeymapCodec
 import io.github.fgomapper.mapper.MapperCommand
-import io.github.fgomapper.mapper.Point
+import io.github.fgomapper.mapper.Plan
 import io.github.fgomapper.mapper.RefTarget
 import io.github.fgomapper.mapper.Screen
-import io.github.lib_automata.Location
+import io.github.fgomapper.overlay.Labels
+import io.github.fgomapper.overlay.OverlayState
+import io.github.fgomapper.overlay.ShownKeycap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.Executors
@@ -29,6 +34,8 @@ class KeyPress(val chord: KeyChord, val repeat: Boolean, val loggable: Boolean)
 /**
  * Single thread, FIFO, at most [QUEUE_DEPTH] waiting presses. Each action runs to gesture
  * completion before the next one starts. One press → one bounded action (ADR-007).
+ * While labels show, the same thread also classifies every [LABEL_REFRESH_MS] to place keycaps;
+ * that loop never acts.
  */
 class MapperWorker(
     private val keymap: Keymap,
@@ -37,6 +44,7 @@ class MapperWorker(
     private val context: Context,
     private val server: () -> GameServer?,
     private val isPaused: () -> Boolean,
+    private val overlay: OverlayState,
 ) {
     private val gate = FreshFrameGate()
 
@@ -51,6 +59,19 @@ class MapperWorker(
                     run(press)
                 } catch (e: Exception) {
                     Timber.tag(TAG).e(e, "action failed")
+                }
+            }
+        }
+        // Between presses on the same thread: ScreenDetector is single-threaded (ADR-005).
+        scope.launch {
+            overlay.labelsLive.collectLatest { live ->
+                while (live) {
+                    try {
+                        refreshLabels()
+                    } catch (e: Exception) {
+                        Timber.tag(OVERLAY_TAG).e(e, "label refresh failed")
+                    }
+                    delay(LABEL_REFRESH_MS)
                 }
             }
         }
@@ -72,65 +93,82 @@ class MapperWorker(
     }
 
     private fun run(press: KeyPress) {
-        var detection: ScreenDetector.Detection? = null
-        val screen = try {
-            detect()?.also { detection = it }?.screen ?: Screen.GLOBAL
-        } catch (e: Exception) {
-            // Includes capture stopping mid-press. Architecture §9: log, treat as `other`.
-            Timber.tag("FgoMapper/Classify").e(e, "classification failed, screen=other")
-            Screen.OTHER
-        }
+        val (screen, detection) = classify(waitFresh = true)
         val action = keymap.resolve(screen, press.chord) ?: return
         if (press.repeat && action !is Action.Swipe) return
         if (press.loggable) {
             Timber.tag(TAG).i("%s → %s screen=%s", press.chord, KeymapCodec.encodeAction(action), screen.key)
         }
-        execute(action, detection)
+        // Refs log their own failure in resolve(); a null plan with none logged is over the tap limit.
+        val plan = Plan.of(action) { resolve(it, detection) }
+            ?: return Timber.tag(TAG).w("nothing done: a ref didn't resolve, or over %d taps", Plan.MAX_TAPS)
+        execute(plan)
+        if (plan is Plan.Taps || plan is Plan.Swipe) overlay.acted.tryEmit(press.chord)
+    }
+
+    /** Detection off → `global`; a failed classification → `other` (architecture §9). */
+    private fun classify(waitFresh: Boolean): Pair<Screen, ScreenDetector.Detection?> = try {
+        val detection = detect(waitFresh)
+        (detection?.screen ?: Screen.GLOBAL) to detection
+    } catch (e: Exception) {
+        // Includes capture stopping mid-press.
+        Timber.tag("FgoMapper/Classify").e(e, "classification failed, screen=other")
+        Screen.OTHER to null
+    }
+
+    /**
+     * Keycaps for the current screen, placed by the same resolve and transform a press uses.
+     * shortcut: re-resolves every tick (each `master.*` key re-runs its battle_menu match, ~7 small
+     * matches on battle); cache per screen if the refresh shows up in the classify timings.
+     */
+    private fun refreshLabels() {
+        val (screen, detection) = classify(waitFresh = false)
+        val keycaps = Keycaps.of(keymap, screen) { ref -> runCatching { detection?.resolve(ref) }.getOrNull() }
+        val labels = Labels(
+            screen,
+            keycaps.map { cap ->
+                val points = when (val plan = cap.plan) {
+                    is Plan.Taps -> plan.at.map { (at, anchor) -> gestures.toScreen(at, anchor) }
+                    is Plan.Swipe -> listOf(gestures.toScreen(plan.from, plan.anchor), gestures.toScreen(plan.to, plan.anchor))
+                    else -> error("Keycaps only holds taps and swipes")
+                }
+                ShownKeycap(cap.chord, cap.text, points, cap.plan is Plan.Swipe)
+            },
+        )
+        if (labels == overlay.labels.value) return
+        overlay.labels.value = labels
+        // Device check: compare these px with a screenshot.
+        Timber.tag(OVERLAY_TAG).d(
+            "labels screen=%s keycaps=%d %s", screen.key, labels.keycaps.size,
+            labels.keycaps.take(4).joinToString { "${it.text}@${it.points[0].x},${it.points[0].y}" },
+        )
     }
 
     /** Null while detection is off (no capture, no frame yet, no FGO server): `global` only. */
-    private fun detect(): ScreenDetector.Detection? {
+    private fun detect(waitFresh: Boolean): ScreenDetector.Detection? {
         val frames = CaptureService.frames ?: return null
         val server = server() ?: return null
-        // Stale-frame rule: don't read the pre-tap screen right after our own gesture.
+        // Stale-frame rule: don't read the pre-tap screen right after our own gesture. Labels
+        // don't wait; the next tick corrects them.
         while (true) {
             frames.refresh()
-            if (gate.ready(frames.frameNanos, System.nanoTime())) break
+            if (!waitFresh || gate.ready(frames.frameNanos, System.nanoTime())) break
             Thread.sleep(FRAME_POLL_MS)
         }
         return if (frames.frameId == 0L) null else detector.detect(frames, frames.frameId, server)
     }
 
-    private fun execute(action: Action, detection: ScreenDetector.Detection?) {
-        when (action) {
-            is Action.Tap -> gesture { gestures.tap(action.at, action.anchor) }
-            is Action.Swipe -> gesture { gestures.swipe(action.from, action.to, action.anchor) }
-            // Resolve every step on one frame first: all or nothing, so a half sequence never runs.
-            is Action.Taps -> {
-                val points = action.steps.map { step ->
-                    when (step) {
-                        is Action.Tap -> listOf(step.at to step.anchor)
-                        is Action.Ref -> taps(step.name, detection) ?: return
-                        else -> return
-                    }
-                }.flatten()
-                if (tooManyTaps(points.size)) return
-                // FGA's click already waits clickWaitTime (300 ms) after each tap.
-                gesture { points.forEach { (at, anchor) -> gestures.tap(at, anchor) } }
-            }
-            is Action.Ref -> when (val target = resolve(action.name, detection)) {
-                null -> Unit
-                is RefTarget.Taps -> if (!tooManyTaps(target.at.size)) {
-                    gesture { target.at.forEach { gestures.tap(it.toPoint(), Anchor.LEFT) } }
-                }
-                is RefTarget.Swipe -> gesture { gestures.swipe(target.from.toPoint(), target.to.toPoint(), Anchor.LEFT) }
-            }
-            is Action.Back -> gesture { gestures.back() }
-            is Action.Mapper -> when (action.command) {
+    private fun execute(plan: Plan) {
+        when (plan) {
+            // FGA's click already waits clickWaitTime (300 ms) after each tap.
+            is Plan.Taps -> gesture { plan.at.forEach { (at, anchor) -> gestures.tap(at, anchor) } }
+            is Plan.Swipe -> gesture { gestures.swipe(plan.from, plan.to, plan.anchor) }
+            Plan.Back -> gesture { gestures.back() }
+            is Plan.Command -> when (plan.command) {
                 // KeyRouterCore already toggled it on the main thread so the gate sees it at once.
                 MapperCommand.PAUSE -> Timber.tag(TAG).i("paused=%s", isPaused())
                 MapperCommand.TOGGLE_DETECTION -> CaptureService.toggle(context)
-                MapperCommand.TOGGLE_LABELS -> Timber.tag(TAG).i("toggle_labels not built yet") // TODO(S3): overlay labels
+                MapperCommand.TOGGLE_LABELS -> overlay.labelsVisible.update { !it }
                 MapperCommand.TOGGLE_RECORD -> Timber.tag(TAG).i("toggle_record not built yet") // TODO(S6): recorder
                 MapperCommand.EDIT -> Timber.tag(TAG).i("edit not built yet") // TODO(S5): edit mode
             }
@@ -151,26 +189,17 @@ class MapperWorker(
         return target
     }
 
-    /** ADR-007 caps one press at [MAX_TAPS]; a longer sequence runs not at all rather than cut short. */
-    private fun tooManyTaps(count: Int) = (count > MAX_TAPS).also {
-        if (it) Timber.tag(TAG).w("%d taps exceed the %d-tap limit, nothing done", count, MAX_TAPS)
-    }
-
-    private fun taps(ref: String, detection: ScreenDetector.Detection?) =
-        (resolve(ref, detection) as? RefTarget.Taps)?.at?.map { it.toPoint() to Anchor.LEFT }
-
     /** Runs a gesture, then starts the stale-frame window: the screen animates after a tap. */
     private fun gesture(block: () -> Unit) {
         block()
         gate.gestureEnded(System.nanoTime())
     }
 
-    private fun Location.toPoint() = Point(x, y)
-
     private companion object {
         const val TAG = "FgoMapper/Key"
+        const val OVERLAY_TAG = "FgoMapper/Overlay"
         const val QUEUE_DEPTH = 4
-        const val MAX_TAPS = 4 // ADR-007
         const val FRAME_POLL_MS = 20L
+        const val LABEL_REFRESH_MS = 330L
     }
 }

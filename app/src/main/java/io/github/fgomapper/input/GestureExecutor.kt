@@ -29,17 +29,21 @@ class GestureExecutor(
         override fun invoke(duration: Duration, applyMultiplier: Boolean) = Thread.sleep(duration.inWholeMilliseconds)
     })
 
-    fun tap(at: Point, anchor: Anchor) = gestures.click(toScreen(at, anchor))
+    fun tap(at: Point, anchor: Anchor) = gestures.click(px(at, anchor))
 
-    fun swipe(from: Point, to: Point, anchor: Anchor) = gestures.swipe(toScreen(from, anchor), toScreen(to, anchor))
+    fun swipe(from: Point, to: Point, anchor: Anchor) = gestures.swipe(px(from, anchor), px(to, anchor))
 
     fun back() = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
 
+    private fun px(p: Point, anchor: Anchor) =
+        toScreen(p, anchor).also { Timber.tag("FgoMapper/Gesture").d("%s %s → px %s", p, anchor, it) }
+
     /**
      * Script space → screen px with the same pieces ScriptsModule/LibAutomataModule wire for a
-     * script run, rebuilt per gesture so rotation and game-area prefs are always current.
+     * script run, rebuilt per call so rotation and game-area prefs are always current. The label
+     * layer places keycaps with this too, so a keycap sits exactly where its key taps.
      */
-    private fun toScreen(p: Point, anchor: Anchor): Location {
+    fun toScreen(p: Point, anchor: Anchor): Location {
         val window = cutoutManager.getCutoutAppliedRegion()
         val gameArea = FgoGameAreaManager(gameSizeWithBorders = window.size, offset = { window.location })
         val scale = RealScale(gameArea)
@@ -51,6 +55,5 @@ class GestureExecutor(
             Anchor.RIGHT -> p.x + scriptArea.right
         }
         return RealTransformer(gameArea, scale).toScreen(Location(x, p.y))
-            .also { Timber.tag("FgoMapper/Gesture").d("%s %s → px %s", p, anchor, it) }
     }
 }

@@ -9,7 +9,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S0 | Fork, trim, spikes | ⬜ |
 | S1 | Keys → global actions | ⬜ |
 | S2 | Capture pipeline + screen classifier + per-screen keymaps | ⬜ |
-| S3 | Overlay: bubble, labels, toolbar | ⬜ |
+| S3 | Overlay: bubble, labels, toolbar | 🟨 |
 | S4 | Keyboard scrolling | ⬜ |
 | S5 | Keymap editing (overlay + app) + import/export | ⬜ |
 | S6 | Recording | ⬜ |
@@ -113,7 +113,10 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - `F1` and a bubble tap toggle the keycaps on battle and cards.
 - Keycaps sit on their buttons and change when the screen changes.
 
-**Notes:** —
+**Notes:**
+- Code done (2026-11-02), device check pending: `io.github.fgomapper.overlay` (`OverlayHost`, `OverlayState`, `OverlayUi`), theme in `io.github.fgomapper.ui.theme`. material3 pinned to 1.5.0-beta02 ([ADR-010](decisions.md)).
+- Labels and taps share one path: `Plan.of` (`:mapper`) resolves a binding for the worker and for `Keycaps.of`, and `GestureExecutor.toScreen` converts both to px.
+- Not yet: toolbar tooltips (shortcut, Popup off an accessibility overlay untested), the errors pill (§4.5), bubble size/opacity settings (S8 settings), Edit (S5) and Record (S6) are disabled toolbar items.
 
 ## S4 — Keyboard scrolling
 

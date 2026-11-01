@@ -1,0 +1,417 @@
+package io.github.fgomapper.overlay
+
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.toPath
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
+import io.github.fate_grand_automata.R
+import io.github.fate_grand_automata.scripts.enums.GameServer
+import io.github.fgomapper.capture.CaptureService
+import io.github.fgomapper.mapper.KeyChord
+import io.github.fgomapper.mapper.Keycaps
+import io.github.fgomapper.mapper.Screen
+import io.github.fgomapper.ui.theme.FgoMapperTheme
+import io.github.lib_automata.Region
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** The app theme, with text capped at 1.3× so keycaps don't cover the game (ui-design §5). */
+@Composable
+fun OverlayTheme(content: @Composable () -> Unit) = FgoMapperTheme {
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f)),
+        content = content,
+    )
+}
+
+/** ui-design §4.1. State priority: paused, then detection off, then labels shown, then ready. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun Bubble(
+    state: OverlayState,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    onDrag: (Float, Float) -> Unit,
+    onDragEnd: () -> Unit,
+) {
+    val detection by CaptureService.running
+    val labels by state.labelsVisible.collectAsState()
+    val paused by state.paused.collectAsState()
+    val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val cookie = !paused && detection && labels
+
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    val progress by animateFloatAsState(if (cookie) 1f else 0f, motion.defaultSpatialSpec())
+    val container by animateColorAsState(
+        when {
+            paused -> colors.surfaceVariant.copy(alpha = 0.4f)
+            !detection -> colors.surfaceContainerHigh
+            labels -> colors.primary
+            else -> colors.primaryContainer
+        },
+        motion.defaultEffectsSpec(),
+    )
+    val content by animateColorAsState(
+        when {
+            paused -> colors.onSurfaceVariant
+            !detection -> colors.onSurface
+            labels -> colors.onPrimary
+            else -> colors.onPrimaryContainer
+        },
+        motion.defaultEffectsSpec(),
+    )
+    var pressed by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    val shape = MorphShape(morph, progress)
+    val description = stringResource(R.string.mapper_overlay_bubble)
+
+    Box(
+        Modifier
+            .size(48.dp)
+            .graphicsLayer { alpha = if (pressed || dragging) 1f else 0.55f }
+            .clip(shape)
+            .background(container, shape)
+            .then(if (!paused && !detection) Modifier.border(1.dp, colors.outline, shape) else Modifier)
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { onTap() },
+                    onLongPress = { onLongPress() },
+                )
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { dragging = true },
+                    onDragEnd = {
+                        dragging = false
+                        onDragEnd()
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        onDragEnd()
+                    },
+                ) { change, amount ->
+                    change.consume()
+                    onDrag(amount.x, amount.y)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            when {
+                paused -> Icons.Filled.Pause
+                cookie -> Icons.Filled.Keyboard
+                else -> Icons.Outlined.Keyboard
+            },
+            contentDescription = null,
+            tint = content,
+            // Detection off: the keyboard, struck through.
+            modifier = if (!paused && !detection) {
+                Modifier.drawWithContent {
+                    drawContent()
+                    drawLine(content, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx())
+                }
+            } else {
+                Modifier
+            },
+        )
+    }
+}
+
+/** A [Morph] at [progress], scaled from MaterialShapes' unit square to the component. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private class MorphShape(private val morph: Morph, private val progress: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val path = morph.toPath(progress)
+        path.transform(Matrix().apply { scale(size.width, size.height) })
+        return Outline.Generic(path)
+    }
+}
+
+/** ui-design §4.3. */
+@Composable
+fun BubbleToolbar(
+    state: OverlayState,
+    onTogglePause: () -> Unit,
+    onDetection: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val labels by state.labelsVisible.collectAsState()
+    val paused by state.paused.collectAsState()
+    val server by state.server.collectAsState()
+    val detection by CaptureService.running
+
+    HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
+        // shortcut: no tooltips (contentDescription only), since a tooltip is a Popup window off an
+        // accessibility overlay and that's untested; add them in S8 polish if they behave there.
+        IconToggleButton(checked = labels, onCheckedChange = { state.labelsVisible.value = it }) {
+            Icon(Icons.Filled.Keyboard, stringResource(R.string.mapper_overlay_labels))
+        }
+        // TODO(S5): edit mode
+        IconButton(onClick = {}, enabled = false) {
+            Icon(Icons.Filled.Edit, stringResource(R.string.mapper_overlay_edit))
+        }
+        // TODO(S6): start/stop recording; the ● becomes the bubble's error badge while recording.
+        ToggleButton(checked = false, onCheckedChange = {}, enabled = false) {
+            Icon(Icons.Filled.FiberManualRecord, stringResource(R.string.mapper_overlay_record))
+        }
+        IconToggleButton(checked = paused, onCheckedChange = { onTogglePause() }) {
+            Icon(Icons.Filled.Pause, stringResource(R.string.mapper_overlay_pause))
+        }
+        // Auto → EN → JP → Auto.
+        val serverDescription = stringResource(R.string.mapper_overlay_server)
+        TextButton(
+            onClick = {
+                state.server.value = when (server) {
+                    null -> GameServer.En.Original
+                    is GameServer.En -> GameServer.Jp.Original
+                    is GameServer.Jp -> null
+                }
+            },
+            modifier = Modifier.semantics { contentDescription = serverDescription },
+        ) {
+            Text(
+                when (server) {
+                    null -> stringResource(R.string.mapper_overlay_server_auto)
+                    is GameServer.En -> "EN"
+                    is GameServer.Jp -> "JP"
+                },
+            )
+        }
+        IconToggleButton(checked = detection, onCheckedChange = { onDetection() }) {
+            Icon(Icons.Filled.PowerSettingsNew, stringResource(R.string.mapper_overlay_detection))
+        }
+        IconButton(onClick = onClose) {
+            Icon(Icons.Filled.Close, stringResource(R.string.mapper_overlay_close))
+        }
+    }
+}
+
+/** ui-design §4.2: full-screen, untouchable; keycaps on their buttons plus the screen-name pill. */
+@Composable
+fun LabelLayer(state: OverlayState) {
+    val live by state.labelsLive.collectAsState(false)
+    val labels by state.labels.collectAsState()
+    val motion = MaterialTheme.motionScheme
+    // Keycap points are screen px; the window may not start at the screen's corner.
+    var origin by remember { mutableStateOf(Offset.Zero) }
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }) {
+        AnimatedVisibility(
+            live,
+            enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastEffectsSpec(), initialScale = 0.9f),
+            exit = fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastEffectsSpec(), targetScale = 0.9f),
+        ) {
+            Crossfade(labels, animationSpec = motion.defaultEffectsSpec(), label = "labels") { shown ->
+                Box(Modifier.fillMaxSize()) {
+                    KeycapLayer(shown.keycaps, origin, state.acted)
+                    ScreenPill(shown.screen, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeycapLayer(keycaps: List<ShownKeycap>, origin: Offset, acted: Flow<KeyChord>) {
+    val colors = MaterialTheme.colorScheme
+    val points = keycaps.map { cap -> cap.points.map { Offset(it.x - origin.x, it.y - origin.y) } }
+
+    // Swipes: a dashed arrow from start to end, under the keycaps.
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = 2.dp.toPx()
+        val dash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))
+        val head = 12.dp.toPx()
+        keycaps.forEachIndexed { i, cap ->
+            if (!cap.swipe) return@forEachIndexed
+            val (from, to) = points[i]
+            drawLine(colors.primary, from, to, stroke, pathEffect = dash)
+            val angle = atan2(to.y - from.y, to.x - from.x)
+            for (side in listOf(-0.5f, 0.5f)) {
+                val a = angle + Math.PI.toFloat() + side
+                drawLine(colors.primary, to, Offset(to.x + head * cos(a), to.y + head * sin(a)), stroke)
+            }
+        }
+    }
+
+    // Later taps of a sequence: numbered dots.
+    val dots = keycaps.indices.filter { !keycaps[it].swipe }.flatMap { i -> points[i].drop(1).withIndex().map { it.index + 1 to it.value } }
+    Layout(content = { dots.forEach { (n, _) -> TapDot(n) } }) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { i, p ->
+                val at = dots[i].second
+                p.place(at.x.roundToInt() - p.width / 2, at.y.roundToInt() - p.height / 2)
+            }
+        }
+    }
+
+    Layout(content = { keycaps.forEach { KeycapChip(it, acted) } }) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        val boxes = Keycaps.nudge(
+            placeables.mapIndexed { i, p ->
+                val at = points[i][0]
+                Region(at.x.roundToInt() - p.width / 2, at.y.roundToInt() - p.height / 2, p.width, p.height)
+            },
+        )
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { i, p -> p.place(boxes[i].x, boxes[i].y) }
+        }
+    }
+}
+
+@Composable
+private fun KeycapChip(keycap: ShownKeycap, acted: Flow<KeyChord>) {
+    val colors = MaterialTheme.colorScheme
+    val scale = remember { Animatable(1f) }
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    // ui-design §4.5: the key that just acted pulses.
+    LaunchedEffect(keycap.chord) {
+        acted.filter { it == keycap.chord }.collect {
+            scale.animateTo(1.15f, spec)
+            scale.animateTo(1f, spec)
+        }
+    }
+    val shape = RoundedCornerShape(8.dp)
+    val description = stringResource(R.string.mapper_overlay_key, keycap.text)
+    Box(
+        Modifier
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
+            .defaultMinSize(28.dp, 28.dp)
+            .background(colors.surfaceContainerHighest.copy(alpha = 0.85f), shape)
+            .border(1.dp, colors.outline, shape)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(keycap.text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.onSurface)
+    }
+}
+
+@Composable
+private fun TapDot(n: Int) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(20.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun ScreenPill(screen: Screen, modifier: Modifier) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier,
+    ) {
+        Text(
+            stringResource(screenName(screen)),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@StringRes
+private fun screenName(screen: Screen) = when (screen) {
+    Screen.GLOBAL -> R.string.mapper_screen_global
+    Screen.BATTLE -> R.string.mapper_screen_battle
+    Screen.CARDS -> R.string.mapper_screen_cards
+    Screen.SERVANT_TARGET -> R.string.mapper_screen_servant_target
+    Screen.STORY -> R.string.mapper_screen_story
+    Screen.RESULT -> R.string.mapper_screen_result
+    Screen.SUPPORT -> R.string.mapper_screen_support
+    Screen.QUEST_MENU -> R.string.mapper_screen_quest_menu
+    Screen.OTHER -> R.string.mapper_screen_other
+}

@@ -72,6 +72,20 @@ adb logcat -s 'FgoMapper/DebugKey:V' 'FgoMapper/Key:V' 'FgoMapper/Classify:V' 'F
 
 `-p` is required: Android 8+ doesn't deliver implicit broadcasts to manifest receivers. Each press logs `FgoMapper/DebugKey: KEYCODE_1 consumed=true`, then `FgoMapper/Classify: screen=battle 12ms` and `FgoMapper/Key: 1 → {"ref":"battle.skill.A1"} screen=battle`.
 
+### Overlay (S3)
+
+The bubble and labels exist only while FGO is in front. `F1` (or a bubble tap) toggles the keycaps; with labels on, the worker re-classifies every 330 ms and logs each change of keycaps, in screen px:
+
+```bash
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key F1
+adb logcat -s 'FgoMapper/Overlay:V' 'FgoMapper/Classify:I' AndroidRuntime:E
+# FgoMapper/Overlay: shown=true
+# FgoMapper/Overlay: labels screen=battle keycaps=17 1@…,…, 2@…,…, …   (compare with a screencap)
+adb shell dumpsys window windows | grep -A3 'Window{.*fgomapper'   # bubble + label layer (+ toolbar when open), ty=ACCESSIBILITY_OVERLAY
+```
+
+Overlay prefs (labels on/off, bubble position, server override) live in `shared_prefs/fgomapper_overlay.xml`.
+
 ### Instrumented tests
 
 ```bash

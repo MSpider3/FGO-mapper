@@ -1,0 +1,35 @@
+package io.github.fgomapper.overlay
+
+import io.github.fate_grand_automata.scripts.enums.GameServer
+import io.github.fgomapper.mapper.KeyChord
+import io.github.fgomapper.mapper.Screen
+import io.github.lib_automata.Location
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** A keycap in screen px: [points] are the first tap (where the keycap sits), then later taps or a swipe's end. */
+data class ShownKeycap(val chord: KeyChord, val text: String, val points: List<Location>, val swipe: Boolean)
+
+/** What the label layer draws: the detected screen and its keycaps. */
+data class Labels(val screen: Screen, val keycaps: List<ShownKeycap>)
+
+/** Shared by the main thread (overlay windows, key gate) and the worker (labels). All thread-safe flows. */
+class OverlayState {
+    val labelsVisible = MutableStateFlow(false)
+    val fgoForeground = MutableStateFlow(false)
+    val paused = MutableStateFlow(false)
+
+    /** Server picked in the toolbar; null = auto, from the FGO package in front. */
+    val server = MutableStateFlow<GameServer?>(null)
+
+    val labels = MutableStateFlow(Labels(Screen.GLOBAL, emptyList()))
+
+    /** Keys whose press just tapped or swiped, so their keycap pulses (ui-design §4.5). */
+    val acted = MutableSharedFlow<KeyChord>(extraBufferCapacity = 4)
+
+    /** Labels are on screen, so the 330 ms classify loop runs (screen-detection.md §2). */
+    val labelsLive = combine(labelsVisible, fgoForeground, paused) { visible, fgo, paused -> visible && fgo && !paused }
+        .distinctUntilChanged()
+}

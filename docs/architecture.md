@@ -66,7 +66,8 @@ There are two Android components, and each has a separate life:
    │   ├─ capture/    CaptureService, CaptureConsentActivity, GlFanout, EglCore, FullFrameRect (shader),
    │   │              CaptureFrames (FGA ScreenshotService over the detection ImageReader)
    │   ├─ record/     Recorder, AudioCapture, MuxerSink
-   │   ├─ overlay/    OverlayHost, Bubble, LabelLayer, EditLayer, BubbleToolbar
+   │   ├─ overlay/    OverlayHost (windows), OverlayState (shared flows), OverlayUi (Bubble, BubbleToolbar,
+   │   │              LabelLayer); EditLayer in S5
    │   ├─ ui/         Compose screens: setup, home, keymaps, recordings, settings; theme/
    │   └─ di/         Hilt modules
    └─ src/main/assets/{En,Jp}/  FGA templates      keymaps/default.json
@@ -105,7 +106,7 @@ sequenceDiagram
 | Thread | Work |
 |---|---|
 | main | accessibility callbacks, `onKeyEvent` gate, overlay Compose |
-| `MapperWorker` (single-thread coroutine dispatcher) | classify, resolve, gesture dispatch, waiting for completion |
+| `MapperWorker` (single-thread coroutine dispatcher) | classify, resolve, gesture dispatch, waiting for completion; while labels show, a 330 ms classify → keycaps loop between presses (never acts) |
 | `GlThread` (HandlerThread) | EGL context, `SurfaceTexture.onFrameAvailable`, draws to ImageReader and encoder surfaces |
 | `ImageReader` handler | none; frames are pulled on demand by the classifier (FGA style, `acquireLatestImage`) |
 | codec threads | MediaCodec async callbacks → `MuxerSink` (synchronized) |
@@ -115,9 +116,10 @@ sequenceDiagram
 
 | State | Owner | Persisted |
 |---|---|---|
-| active server (auto/EN/JP) | `ForegroundTracker` + pref | pref |
+| active server (auto/EN/JP) | `ForegroundTracker`; the toolbar override in `OverlayState.server` | override: pref |
 | keymaps | `KeymapRepository` (`:app`) → `filesDir/keymaps/{en,jp}.json`, seeded from `assets/keymaps/default.json` | file |
-| labels visible, bubble position, paused | `OverlayState` | pref |
+| labels visible, bubble position | `OverlayState` / `OverlayHost` → `SharedPreferences` `fgomapper_overlay` | pref |
+| paused | `KeyRouterCore`, mirrored to `OverlayState.paused` | no |
 | current screen | `ScreenClassifier` last result (StateFlow) | no |
 | capture running, recording running | `CaptureService` (StateFlow, exposed via a bound binder or a Hilt singleton) | no |
 | settings | `:prefs` | pref |
