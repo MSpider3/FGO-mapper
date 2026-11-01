@@ -13,8 +13,8 @@ import io.github.fate_grand_automata.util.CutoutManager
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.KeyRouterCore
-import io.github.fgomapper.mapper.Keymap
-import io.github.fgomapper.mapper.KeymapCodec
+import io.github.fgomapper.keymap.KeymapRepository
+import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.overlay.OverlayHost
 import io.github.fgomapper.overlay.OverlayState
 import timber.log.Timber
@@ -33,6 +33,7 @@ class KeyRouter(private val service: AccessibilityService) {
         fun cutoutManager(): CutoutManager
         fun images(): IImageLoader
         fun display(): DisplayHelper
+        fun keymaps(): KeymapRepository
     }
 
     companion object {
@@ -43,6 +44,7 @@ class KeyRouter(private val service: AccessibilityService) {
 
     private val foreground = ForegroundTracker(service)
     private val ime = ImeWatcher(service)
+    private val keymaps: KeymapRepository
     private val core: KeyRouterCore
     private val worker: MapperWorker
     private val state = OverlayState()
@@ -50,16 +52,10 @@ class KeyRouter(private val service: AccessibilityService) {
 
     init {
         val deps = EntryPointAccessors.fromApplication(service.applicationContext, Deps::class.java)
-        // TODO(S5): load filesDir/keymaps/{en,jp}.json; until then only the bundled default.
-        val keymap = try {
-            service.assets.open("keymaps/default.json").bufferedReader().use { KeymapCodec.decode(it.readText()) }
-        } catch (e: Exception) {
-            Timber.tag("FgoMapper/Keymap").e(e, "default keymap rejected, all keys pass through")
-            Keymap.EMPTY
-        }
-        core = KeyRouterCore(keymap)
+        keymaps = deps.keymaps()
+        core = KeyRouterCore(keymap())
         worker = MapperWorker(
-            keymap,
+            ::keymap,
             GestureExecutor(service, deps.preferences(), deps.cutoutManager()),
             ScreenDetector(deps.images(), deps.preferences()) { deps.cutoutManager().getCutoutAppliedRegion() },
             service.applicationContext,
@@ -75,6 +71,9 @@ class KeyRouter(private val service: AccessibilityService) {
         overlay.setShown(foreground.fgoForeground)
         active = this
     }
+
+    /** The toolbar's server, else the FGO package last in front; EN before any FGO was seen. */
+    private fun keymap() = keymaps.keymap(KeymapServer.of(state.server.value ?: foreground.server)).value
 
     // Window-state events only fire on a change, so also read the active window's package.
     private fun refreshForeground() {
@@ -95,6 +94,7 @@ class KeyRouter(private val service: AccessibilityService) {
         val fgo = foreground.fgoForeground
         val imeVisible = ime.imeVisible
         val repeat = event.repeatCount > 0
+        core.keymap = keymap() // edits and server switches apply from the next key on
         val verdict = core.onKey(chord, down, repeat, event.eventTime, fgo, imeVisible)
         if (verdict == KeyRouterCore.Verdict.ACT) worker.submit(KeyPress(chord, repeat, core.mayLog(fgo, imeVisible)))
         state.paused.value = core.paused // the pause key flips it in onKey

@@ -1,0 +1,74 @@
+package io.github.fgomapper.mapper
+
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class KeymapStoreTest {
+    private val dir = Files.createTempDirectory("keymaps").toFile().resolve("keymaps")
+    private val defaultJson = """{"version":1,"screens":{"global":{"SPACE":{"tap":[0,720],"anchor":"center"}}}}"""
+    private val store = KeymapStore(dir) { defaultJson }
+    private val default = KeymapCodec.decode(defaultJson)
+    private val edited = default.with(Screen.BATTLE, KeyChord("1", shift = true), Action.Tap(Point(300, 900)))
+
+    @Test
+    fun `missing file loads the default`() {
+        assertEquals(KeymapStore.Loaded(default, custom = false), store.load("en"))
+    }
+
+    @Test
+    fun `save survives a reload and leaves no temp file`() {
+        store.save("en", edited)
+        assertEquals(KeymapStore.Loaded(edited, custom = true), KeymapStore(dir) { defaultJson }.load("en"))
+        assertEquals(listOf("en.json"), dir.list()!!.toList())
+        // The other server is untouched.
+        assertEquals(default, store.load("jp").keymap)
+    }
+
+    @Test
+    fun `save replaces an existing file`() {
+        store.save("en", default)
+        store.save("en", edited)
+        assertEquals(edited, store.load("en").keymap)
+    }
+
+    @Test
+    fun `corrupt file falls back to the default with the codec error`() {
+        dir.mkdirs()
+        store.file("en").writeText("""{"version":1,"screens":{"battle":{"1":{"tap":[1,2],"back":true}}}}""")
+        val loaded = store.load("en")
+        assertEquals(default, loaded.keymap)
+        assertFalse(loaded.custom)
+        assertEquals("en.json: screens.battle.1: exactly one of tap, swipe, taps, ref, back, mapper required", loaded.error)
+        assertTrue(store.file("en").exists(), "kept for a look until the next save")
+    }
+
+    @Test
+    fun `truncated file falls back too`() {
+        dir.mkdirs()
+        store.file("en").writeText("""{"version":1,"scre""")
+        assertNotNull(store.load("en").error)
+    }
+
+    @Test
+    fun `reset deletes the user file`() {
+        store.save("en", edited)
+        store.reset("en")
+        assertEquals(default, store.load("en").keymap)
+        assertNull(store.load("en").error)
+        store.reset("en") // nothing to delete is fine
+    }
+
+    @Test
+    fun `export reset import restores the binding`() {
+        store.save("en", edited)
+        val exported = KeymapCodec.encode(store.load("en").keymap)
+        store.reset("en")
+        store.save("en", KeymapCodec.decode(exported))
+        assertEquals(Action.Tap(Point(300, 900)), store.load("en").keymap.resolve(Screen.BATTLE, KeyChord("1", shift = true)))
+    }
+}

@@ -93,5 +93,21 @@ class RefResolver(
 
         /** Refs that resolve to a swipe; known without a frame, so the key gate can treat them as repeatable. */
         val swipeRefs = setOf(SUPPORT_SWIPE, SUPPORT_SWIPE_REVERSE)
+
+        /** Every ref [resolve] knows, for the app's ref picker. RefResolverTest checks each resolves. */
+        val names: List<String> = buildList {
+            add("battle.attack")
+            for (s in "ABC") for (n in 1..3) add("battle.skill.$s$n")
+            for (s in "ABC") add("enemy.target.$s")
+            for (s in "ABC") add("target.servant.$s")
+            for (s in "ABCDE") add("cards.face.$s")
+            for (s in "ABC") add("cards.np.$s")
+            add("cards.back")
+            add("master.open")
+            for (n in 1..3) add("master.skill.$n")
+            add(SUPPORT_SWIPE)
+            add(SUPPORT_SWIPE_REVERSE)
+            add("story.skip")
+        }
     }
 }

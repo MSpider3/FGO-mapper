@@ -5,7 +5,10 @@ package io.github.fgomapper.mapper
  * so the main thread answers in well under 1 ms; acting happens later on the worker (ADR-005).
  * Not thread-safe: call it from the main thread only.
  */
-class KeyRouterCore(private val keymap: Keymap) {
+class KeyRouterCore(
+    /** Swapped by the adapter when the keymap is edited or the server changes; held keys keep their verdict. */
+    var keymap: Keymap,
+) {
     enum class Verdict {
         /** Let the app see the key. */
         PASS,

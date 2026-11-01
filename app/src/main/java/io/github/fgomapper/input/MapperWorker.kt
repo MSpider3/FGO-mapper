@@ -39,7 +39,8 @@ class KeyPress(val chord: KeyChord, val repeat: Boolean, val loggable: Boolean)
  * that loop never acts.
  */
 class MapperWorker(
-    private val keymap: Keymap,
+    /** The live keymap, read once per press or label refresh. */
+    private val keymap: () -> Keymap,
     private val gestures: GestureExecutor,
     private val detector: ScreenDetector,
     private val context: Context,
@@ -105,7 +106,7 @@ class MapperWorker(
 
     private fun run(press: KeyPress) {
         val (screen, detection) = classify(waitFresh = true)
-        val action = keymap.resolve(screen, press.chord) ?: return
+        val action = keymap().resolve(screen, press.chord) ?: return
         // Repeats only scroll (input-and-keymap §2).
         if (press.repeat && !action.isSwipe) return
         if (press.loggable) {
@@ -135,7 +136,7 @@ class MapperWorker(
      */
     private fun refreshLabels() {
         val (screen, detection) = classify(waitFresh = false)
-        val keycaps = Keycaps.of(keymap, screen) { ref -> runCatching { detection?.resolve(ref) }.getOrNull() }
+        val keycaps = Keycaps.of(keymap(), screen) { ref -> runCatching { detection?.resolve(ref) }.getOrNull() }
         val labels = Labels(
             screen,
             keycaps.map { cap ->

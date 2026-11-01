@@ -86,4 +86,12 @@ class RefResolverTest {
         assertEquals(true, refs.size > 30)
         refs.forEach { assertIs<RefTarget>(r.resolve(it), it) }
     }
+
+    @Test
+    fun `every listed ref resolves`() {
+        matcher.onScreen = mapOf("battle_menu.png" to (0.95 to Region(2300, 380, 40, 40)))
+        val r = resolver()
+        RefResolver.names.forEach { assertIs<RefTarget>(r.resolve(it), it) }
+        assertEquals(RefResolver.names.size, RefResolver.names.toSet().size)
+    }
 }
