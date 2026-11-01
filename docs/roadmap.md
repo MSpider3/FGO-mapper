@@ -12,7 +12,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S3 | Overlay: bubble, labels, toolbar | ✅ |
 | S4 | Keyboard scrolling | ✅ |
 | S5 | Keymap editing (overlay + app) + import/export | 🟨 |
-| S6 | Recording | 🟨 |
+| S6 | Recording | ✅ |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
 | S8 | App UI polish, setup flow, release build | ⬜ |
 
@@ -177,7 +177,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - **Partly device-checked on Waydroid (JP, 2026-11-02):** `F9` start/stop saves `Movies/FGO Mapper/FGO_JP_….mp4`, AAC track with sound (title music, mean −22 dB), Recordings grid (thumbnails, duration, JP label), long-press → Delete removes the file.
 - **#7 (5 min while playing by keys only):** `FGO_JP_20261102_035603.mp4` 307 s, 1280×692, AAC with sound; the battle went from wave 1 turn 1 to wave 2 turn 4 on `Enter`/`1–3`/skill keys. Detection kept answering, but slower while the software encoder ran: classify median 24 ms, p95 82 ms, max 132 ms (budget 30 ms), and 4856 frames in 307 s (~16 fps). Both are this laptop's CPU (4 cores, FGO under ARM translation); an S8 fps setting could trade frame rate for headroom.
 - **#8 (stop capture mid-recording):** `F2` while recording logged `recording saved … 21.8s` before `capture stopped`; the file decodes in full; the bubble shows detection off.
-- Pending: the API 34+ AVD run.
+- **API 35 AVD (2026-11-02, `system-images;android-35;default;x86_64`, `-gpu host`; `swiftshader_indirect` segfaults qemu here):** `RecordingTest` OK (2 tests): 10 s file with video + audio, and stop-capture-mid-recording keeps the file; `c2.android.avc.encoder` picked as software → 576×1280 portrait; capture restart and content resize logged; no `SecurityException` in logcat. A few `AAC encoder full, 4096 bytes of audio lost` warnings in the first 50 ms of a recording.
 - Waydroid reports `OMX.google.h264.encoder` as `isSoftwareOnly=false`, so the first run picked 1080p and dropped 232 of 396 slots; the name check now applies on every API (1280×692). Even at 720p the encoder keeps ~14–20 fps on this 4-core laptop: drops track host load (179 frames in 13 s with Gradle daemons running, 267 after stopping them). A phone's hardware encoder shouldn't hit this.
 - Recipes: [waydroid-dev.md](waydroid-dev.md) §4 "Recording (S6)".
 - Built: the encoder target and constant-frame-rate slots in `GlFanout`; `record/Recording` (AVC, async), `AudioCapture` (playback capture → AAC), `RecordingFile` (MediaStore, legacy path on 24–28); `MuxerSink` and `VideoGeometry` in `:mapper` ([capture-and-recording.md](capture-and-recording.md) §3 "Built").
