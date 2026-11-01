@@ -20,7 +20,7 @@ class ScreenClassifierTest {
         assertEquals(Screen.CARDS, on("cards_back.png" to 0.9, "battle.png" to 0.95))
         assertEquals(Screen.SERVANT_TARGET, on("select_target.png" to 0.9, "battle.png" to 0.95))
         assertEquals(Screen.BATTLE, on("battle.png" to 0.95, "menu.png" to 0.9))
-        assertEquals(Screen.SUPPORT, on("support_screen.png" to 0.9))
+        assertEquals(Screen.SUPPORT, on("support_filter.png" to 0.9))
         assertEquals(Screen.STORY, on("storyskip.png" to 0.9))
         assertEquals(Screen.RESULT, on("bond.png" to 0.9))
         assertEquals(Screen.RESULT, on("result.png" to 0.9))
@@ -30,8 +30,8 @@ class ScreenClassifierTest {
 
     @Test
     fun `per-template similarity`() {
-        assertEquals(Screen.OTHER, on("support_screen.png" to 0.82)) // FGA's 0.85 for support
-        assertEquals(Screen.STORY, on("storyskip.png" to 0.72)) // and 0.7 for story skip
+        assertEquals(Screen.OTHER, on("support_filter.png" to 0.79)) // default 0.8 for support
+        assertEquals(Screen.STORY, on("storyskip.png" to 0.72)) // FGA's 0.7 for story skip
         assertEquals(Screen.OTHER, on("battle.png" to 0.79)) // default 0.8
     }
 

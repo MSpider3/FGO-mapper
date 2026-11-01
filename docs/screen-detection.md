@@ -17,7 +17,7 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 | 1 | `cards` | `cards_back` (the `◀ Back` / `◀ 戻る` button, mapper-only template) in a 300×120 region around `AttackScreenLocations.backClick` | present whatever the cards show: picked cards cover their type icon with a "1st Attack" badge and tutorial slots can be empty, so the type icons are not used. One match instead of 15. Checked first because the battle UI is partly behind it |
 | 2 | `servant_target` | `select_target` (the "Select Target" title, mapper-only template) in `Region(-400, 340, 800, 90).xFromCenter()` | skill target picker. FGA's `target_servant.png` is the enemy "SERVANT" label, not this |
 | 3 | `battle` | `battle` in `BattleScreenLocations.screenCheckRegion` | FGA's `Battle.isIdle()`; Attack button visible |
-| 4 | `support` | `support_screen` in `SupportScreenLocations.screenCheckRegion`, similarity 0.85 | FGA's own threshold |
+| 4 | `support` | `support_filter` (the blue ▷ filter tab left of the class row, mapper-only template) in `SupportScreenLocations.screenCheckRegion` | FGA's `support_screen.png` includes the old Return button and scores 0.75 on the current UI. The tab is the same on EN and JP, 16:9 and wide |
 | 5 | `story` | `storyskip` in its region | |
 | 6 | `result` | `result` or `bond` in their regions | FGA `AutoBattle.isInResult` subset |
 | 7 | `quest_menu` | `menu` in `menuScreenRegion` | |
@@ -31,8 +31,9 @@ Mapper-only templates, appended as `Images` entries in FGA's `Images.kt` so FGA'
 |---|---|---|
 | `select_target.png` | `En/battle/battle-skill-target.png`, 205×32 | `Jp/servant_target/01.png` (対象を選択してください), 318×32 |
 | `cards_back.png` | `En/cards/01.png`, 119×42 | `Jp/cards/02.png`, 119×42 |
+| `support_filter.png` | `En/support/02.png`, 55×73 | none (same tab; EN is used) |
 
-On all reference images both score ≥ 0.92 on their screen and ≤ 0.45 elsewhere.
+On all reference images `select_target` and `cards_back` score ≥ 0.92 on their screen and ≤ 0.45 elsewhere. `support_filter` scores 0.95–1.00 on all 8 support images (EN 01–03 and the wide `support-screen`, JP 03, 04 and the 16:9 and wide grand-bond shots) and ≤ 0.57 on the other 150 (EN + JP, every folder).
 
 ### Caching
 
@@ -64,7 +65,7 @@ Cost is roughly the number of `matchTemplate` calls times the search area, so ke
 3. **Add** an `Images` entry. This is an FGA file, so keep the diff minimal with a `// fgomapper:` comment. If it's mapper-only, use a `MapperImages` enum in `:mapper` instead.
 4. **Add** a region in script space and a row in the classifier table above, in the right order.
 5. **Add** the `Screen` enum value and the JSON screen key (in [input-and-keymap.md](input-and-keymap.md) section 4 and the codec).
-6. **Test:** the instrumented test `ScreenClassifierTest` runs the production `ScreenDetector` over reference PNGs and asserts each returns its expected screen. `docs/reference-images` is too big to package whole, so `app/build.gradle.kts` (`classifierImages`) lists the files per expected screen id; add yours there. Run it with `adb shell am instrument` as in [waydroid-dev.md](waydroid-dev.md) section 4 (the Gradle connected task misreports on Waydroid); per-image results log as `FgoMapper/ClassifyTest`.
+6. **Test:** the instrumented test `ScreenClassifierTest` runs the production `ScreenDetector` over reference PNGs and asserts each returns its expected screen, using the templates of the image's server. `docs/reference-images` is too big to package whole, so `app/build.gradle.kts` (`classifierImages`) lists the files per server and expected screen id; add yours there. Run it with `adb shell am instrument` as in [waydroid-dev.md](waydroid-dev.md) section 4 (the Gradle connected task misreports on Waydroid); per-image results log as `FgoMapper/ClassifyTest`.
 
 ## 5. Master skills need a match
 
@@ -87,9 +88,9 @@ FGA computes master-skill positions **relative to the matched `battle_menu` imag
 
 | Screen / image | Result | Why, and when to fix |
 |---|---|---|
-| `support/02`, `support/03` (undimmed, current UI) | `other` (score 0.75 < 0.85) | FGA's `support_screen.png` predates the grey Return button. No support bindings until S7, which re-captures the template |
+| `quest_list/01` (EN and JP, current UI) | `other` (`menu` 0.51) | FGA's `menu.png` predates the current MENU button, same story as the old support template. `quest_menu` has no keys yet; re-crop it when S7 gives it some |
 | `result/02`, `result_drops/01`, `battle-result/*-exp`, `*-drops` | `other` | only `result`/`bond` are checked; `Space` is global anyway. Add FGA's `MasterExp`/drops checks if `result` gets its own keys |
 | `skill_confirm/01`, `battle_menu/01` (the Battle MENU dialog) | `battle` | dialogs over the dimmed battle UI; skill keys there tap behind the dialog. Give `skill_confirm` its own screen when labels show it (S3) |
 | `dialog_skip/01` | `story` | the dimmed SKIP pill still matches; `S` there taps SKIP then Yes |
 | `friend-summon/*` | `quest_menu` | `menu.png` is the generic MENU button; `quest_menu` has no keys yet (S7) |
-| JP | partly tested | battle, cards, result and story checked on device. The JP templates are `select_target` and `cards_back`; JP images are not in the instrumented test list yet (A2) |
+| JP | in the instrumented test | battle, battle_master, battle_menu, cards, servant_target, support (16:9 and wide), story, dialog_skip, result/01 and 10 `other` screens run with the JP templates (`select_target`, `cards_back` overrides). JP `result/02`, `result_drops`, `skill_confirm` and `quest_list` share the EN gaps above. Most `docs/reference-images/Jp` folders are not committed yet; until they are, a fresh checkout packages only the two grand-bond support shots |

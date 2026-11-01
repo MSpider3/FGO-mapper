@@ -249,32 +249,56 @@ dependencies {
 }
 
 // fgomapper: packages only the reference screenshots ScreenClassifierTest needs (the whole
-// docs/reference-images folder is ~135 MB), regrouped as screens/<expected classifier id>/.
-// Screens missing here are known gaps, listed in docs/screen-detection.md §6.
+// docs/reference-images folder is ~135 MB), regrouped as screens/<server>/<expected classifier id>/;
+// the test classifies each with that server's templates. Screens missing here are known gaps,
+// listed in docs/screen-detection.md §6.
 val classifierImages = mapOf(
-    "cards" to listOf("cards/01.png", "cards/03.png", "cards/05.png", "battle/battle-card-selection.png"),
-    "servant_target" to listOf("servant_target/01.png", "battle/battle-skill-target.png"),
-    "battle" to listOf(
-        "battle/01.png", "battle/03.png", "battle/06.png", "battle/battle-screen.png",
-        "battle/battle-master-skills.png", "battle_master/01.png", "battle_menu/01.png",
+    "En" to mapOf(
+        "cards" to listOf("cards/01.png", "cards/03.png", "cards/05.png", "battle/battle-card-selection.png"),
+        "servant_target" to listOf("servant_target/01.png", "battle/battle-skill-target.png"),
+        "battle" to listOf(
+            "battle/01.png", "battle/03.png", "battle/06.png", "battle/battle-screen.png",
+            "battle/battle-master-skills.png", "battle_master/01.png", "battle_menu/01.png",
+        ),
+        "support" to listOf("support/01.png", "support/02.png", "support/03.png", "support/support-screen.png"),
+        "story" to listOf("story/01.png", "story_log/01.png", "dialog_skip/01.png"),
+        "result" to listOf("result/01.png", "battle-result/battle-result-bond.png"),
+        "quest_menu" to listOf("quest/quest-list.png"),
+        "other" to listOf(
+            "title/01.png", "loading_tips/01.png", "np_animation/01.png", "main_menu/01.png", "map/01.png",
+            "summon/01.png", "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png",
+            "my_room/01.png", "enhance_menu/01.png",
+        ),
     ),
-    "support" to listOf("support/01.png", "support/support-screen.png"),
-    "story" to listOf("story/01.png", "story_log/01.png", "dialog_skip/01.png"),
-    "result" to listOf("result/01.png", "battle-result/battle-result-bond.png"),
-    "quest_menu" to listOf("quest/quest-list.png"),
-    "other" to listOf(
-        "title/01.png", "loading_tips/01.png", "np_animation/01.png", "main_menu/01.png", "map/01.png",
-        "summon/01.png", "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png",
-        "my_room/01.png", "enhance_menu/01.png",
+    "Jp" to mapOf(
+        "cards" to listOf("cards/01.png", "cards/02.png", "cards/03.png", "cards/04.png"),
+        "servant_target" to listOf("servant_target/01.png", "servant_target/02.png", "servant_target/03.png"),
+        "battle" to listOf(
+            "battle/01.png", "battle/02.png", "battle/03.png", "battle/04.png",
+            "battle_master/01.png", "battle_menu/01.png",
+        ),
+        "support" to listOf(
+            "support/03.png", "support/04.png",
+            "support/support-grand-bond-ce-16x9.png", "support/support-grand-bond-ce-wide.png",
+        ),
+        "story" to listOf("story/01.png", "dialog_skip/01.png"),
+        "result" to listOf("result/01.png"),
+        "other" to listOf(
+            "title/01.png", "loading_tips/01.png", "main_menu/01.png", "map/01.png", "summon/01.png",
+            "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png", "my_room/01.png",
+            "enhance_menu/01.png",
+        ),
     ),
 )
 val copyClassifierImages = tasks.register<Sync>("copyClassifierImages") {
     into(layout.buildDirectory.dir("classifierImages/screens"))
-    classifierImages.forEach { (screen, files) ->
-        files.forEach { file ->
-            from(rootProject.file("docs/reference-images/En/$file")) {
-                into(screen)
-                rename { file.replace('/', '_') }
+    classifierImages.forEach { (server, screens) ->
+        screens.forEach { (screen, files) ->
+            files.forEach { file ->
+                from(rootProject.file("docs/reference-images/$server/$file")) {
+                    into("$server/$screen")
+                    rename { file.replace('/', '_') }
+                }
             }
         }
     }

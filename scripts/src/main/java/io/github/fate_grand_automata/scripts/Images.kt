@@ -100,5 +100,8 @@ enum class Images(val path: String) {
     SelectTarget("select_target.png"),
 
     // fgomapper: Back button of the command-card screen (screen classifier); shown whatever cards are picked
-    CardsBack("cards_back.png")
+    CardsBack("cards_back.png"),
+
+    // fgomapper: ▷ filter tab left of the support class row (screen classifier); support_screen.png has the old Return button
+    SupportFilter("support_filter.png")
 }

@@ -66,8 +66,9 @@ class ScreenClassifier(
         Screen.CARDS to { has(cardsBackRegion, Images.CardsBack) },
         Screen.SERVANT_TARGET to { has(selectTargetRegion, Images.SelectTarget) },
         Screen.BATTLE to { has(locations.battle.screenCheckRegion, Images.BattleScreen) },
-        // Similarities below are FGA's own for these templates.
-        Screen.SUPPORT to { has(locations.support.screenCheckRegion, Images.SupportScreen, 0.85) },
+        // The ▷ filter tab, in FGA's support check region: the same on EN and JP, 16:9 and wide.
+        Screen.SUPPORT to { has(locations.support.screenCheckRegion, Images.SupportFilter) },
+        // FGA's own similarity for this template.
         Screen.STORY to { has(locations.menuStorySkipRegion, Images.StorySkip, 0.7) },
         Screen.RESULT to { has(locations.resultScreenRegion, Images.Result) || has(locations.resultBondRegion, Images.Bond) },
         Screen.QUEST_MENU to { has(locations.menuScreenRegion, Images.Menu) },

@@ -20,8 +20,8 @@ import timber.log.Timber
 
 /**
  * Runs the production classifier (ScreenDetector, FGA templates from the app's assets) over
- * reference screenshots packaged as `screens/<expected screen id>/<image>.png` (app/build.gradle.kts,
- * copyClassifierImages). Each screenshot stands in for the full screen, scaled to FGA image space
+ * reference screenshots packaged as `screens/<En|Jp>/<expected screen id>/<image>.png`
+ * (app/build.gradle.kts, copyClassifierImages), each with its server's templates. Each screenshot stands in for the full screen, scaled to FGA image space
  * the way CaptureService sizes its ImageReader.
  */
 @RunWith(AndroidJUnit4::class)
@@ -43,18 +43,19 @@ class ScreenClassifierTest {
         val failures = mutableListOf<String>()
         var checked = 0
         var frameId = 0L
-        for (expected in assets.list("screens").orEmpty()) {
-            for (file in assets.list("screens/$expected").orEmpty()) {
-                val full = assets.open("screens/$expected/$file").use { DroidCvPattern(it, isColor = false) }
+        val servers = mapOf("En" to GameServer.En.Original, "Jp" to GameServer.Jp.Original)
+        for ((folder, server) in servers) for (expected in assets.list("screens/$folder").orEmpty()) {
+            for (file in assets.list("screens/$folder/$expected").orEmpty()) {
+                val full = assets.open("screens/$folder/$expected/$file").use { DroidCvPattern(it, isColor = false) }
                 window = Region(Location(), full.size)
                 val scale = RealScale(FgoGameAreaManager(full.size, offset = { Location() })).screenToImage ?: 1.0
                 val frame = full.resize(full.size * scale).also { full.close() }
                 StillFrame(frame).use { shot ->
                     val start = System.nanoTime()
-                    val screen = detector.detect(shot, ++frameId, GameServer.En.Original).screen
+                    val screen = detector.detect(shot, ++frameId, server).screen
                     val ms = (System.nanoTime() - start) / 1_000_000
-                    if (screen.key != expected) failures += "$expected/$file → ${screen.key}"
-                    Timber.tag("FgoMapper/ClassifyTest").i("%s/%s → %s %dms", expected, file, screen.key, ms)
+                    if (screen.key != expected) failures += "$folder/$expected/$file → ${screen.key}"
+                    Timber.tag("FgoMapper/ClassifyTest").i("%s/%s/%s → %s %dms", folder, expected, file, screen.key, ms)
                 }
                 checked++
             }

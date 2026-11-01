@@ -127,7 +127,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 **Notes:**
 - Code done (2026-11-02), device check pending. Already there from S1/S2: `swipe8` via `GestureExecutor`, the 400 ms throttle in `KeyRouterCore`, the global PgUp/PgDn/↑/↓ swipes.
 - Added: the `support` bindings (`support.list.swipe` and the new `support.list.swipe.reverse`), swipe refs count as repeatable, and the worker drops a repeat unless it is idle (a swipe takes ~1 s, so held keys used to queue swipes that ran on after release). Debug hook `--ei repeat N` for holding a key.
-- The current-UI support screen still classifies as `other` (screen-detection §6 gap, S7), so there PgDn uses the global centre swipe, which also scrolls the list. The `support` override takes over once S7 re-captures `support_screen.png`.
+- The support screen now classifies on the current UI (new `support_filter.png`, screen-detection §2), so the `support` override fires there; other lists (servant select, etc.) are `other` and use the global centre swipes.
 
 ## S5 — Keymap editing
 
