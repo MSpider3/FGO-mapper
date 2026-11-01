@@ -203,7 +203,14 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Fixed on device: a support list with the オススメ tab selected read as `other` (`support_filter` 0.77); second template `support_filter_rec`, reference `Jp/support/05.png`.
 - Instrumented `ScreenClassifierTest` OK over 83 images.
 - A saved user keymap hid new default screens (the JP keymap saved during S5 tests had to be reset to see `party`). Fixed: loading merges in default screens the file lacks (`KeymapStore`, tested). New keys on an existing screen still don't reach edited keymaps; that would need versioned defaults.
-- Left: quest list `2`/scroll (needs a node with several quests), dialogs, the EN pass, manual test plan #1–#6 (#4 IME needs host keys).
+- Manual test plan, JP:
+  - #1 ✅ labels on battle, cards, skill target, skill confirm, story, result, support, party; screen pill right on each.
+  - #3 ✅ `ENTER 1 2 3` 60 ms apart (debug hook `--es keys`): attack, then cards A/B/C in order on `cards`. The worker spaces queued keys ~0.7 s (gesture + stale-frame rule). `1 ENTER 4 ENTER`: skill + 決定 right; `4`/`ENTER` during the skill animation classify `other` and are dropped (a touch then is ignored too); no wrong-screen taps.
+  - #5 ✅ `ScrollLock`: `paused=true`, `1` → `consumed=false`, labels hidden, bubble shows pause; again → `paused=false`.
+  - #6 ✅ `PgDn` on support (オススメ list): ~1.6 rows, no overshoot.
+  - #2 partial: story quests (1–2 waves) keys-only end to end; a 3-wave Free Quest needs more story progress.
+  - #4 needs host keys (IME): the user, or a focused Waydroid window.
+- Left: #2 3-wave, #4, the EN pass, quest list `2`/scroll (needs a node with several quests), dialogs.
 
 ## S8 — Polish and release
 

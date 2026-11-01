@@ -79,6 +79,19 @@ adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.d
 
 While held, at most one swipe runs per 400 ms, and none while the previous one is still running (one `FgoMapper/Key: PAGE_DOWN → {…} screen=…` line per swipe: `{"ref":"support.list.swipe"}` on support, `{"swipe":…}` elsewhere); no swipe starts after the UP.
 
+Fast typing: separate broadcasts arrive ~0.7 s apart, so `--es keys "1 2 3"` presses each chord in turn, `--ei gap_ms G` apart (default 80), for manual test #3:
+
+```bash
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es keys "1 2 3" --ei gap_ms 60
+```
+
+After an instrumented run (`am instrument`) the accessibility service is left in "Crashed services" and keys log `ignored: … router=false`. Re-enable it:
+
+```bash
+adb shell settings delete secure enabled_accessibility_services
+adb shell settings put secure enabled_accessibility_services io.github.fgomapper.debug/io.github.fate_grand_automata.accessibility.TapperService
+```
+
 `-p` is required: Android 8+ doesn't deliver implicit broadcasts to manifest receivers. Each press logs `FgoMapper/DebugKey: KEYCODE_1 consumed=true`, then `FgoMapper/Classify: screen=battle 12ms` and `FgoMapper/Key: 1 → {"ref":"battle.skill.A1"} screen=battle`.
 
 ### Overlay (S3)

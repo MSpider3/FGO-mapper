@@ -21,9 +21,20 @@ import timber.log.Timber
  * `--es key SHIFT+1` (keymap chord spelling) or `--ei code <KeyEvent keycode>`.
  * `--ei repeat N` holds the key: after the DOWN come N repeat DOWNs (repeatCount 1..N, same
  * downTime) every `--ei interval_ms M` (default 50), then the UP, like a held physical key.
+ * `--es keys "1 2 3"` presses each chord in turn, `--ei gap_ms G` apart (default 80): fast typing,
+ * which separate broadcasts (~0.7 s each) can't reproduce.
  */
 class DebugKeyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val keys = intent.getStringExtra("keys")
+        if (keys != null) {
+            val gap = intent.getIntExtra("gap_ms", 80).coerceAtLeast(1).toLong()
+            val main = Handler(Looper.getMainLooper())
+            keys.split(' ').filter { it.isNotBlank() }.forEachIndexed { i, key ->
+                main.postDelayed({ onReceive(context, Intent(intent).apply { removeExtra("keys"); putExtra("key", key) }) }, i * gap)
+            }
+            return
+        }
         val chord = intent.getStringExtra("key")?.let { KeyChord.parse(it) }
         val code = when {
             chord != null -> KeyEvent.keyCodeFromString("KEYCODE_${chord.key}")
