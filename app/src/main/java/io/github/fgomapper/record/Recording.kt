@@ -210,11 +210,11 @@ class Recording private constructor(
             return format to size
         }
 
-        private fun isSoftware(info: MediaCodecInfo) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            info.isSoftwareOnly
-        } else {
-            info.name.startsWith("OMX.google.") || info.name.startsWith("c2.android.")
-        }
+        // The name check runs on every API: Waydroid (Android 13) reports OMX.google.h264.encoder
+        // as isSoftwareOnly=false, recorded 1080p and dropped over half its frames.
+        private fun isSoftware(info: MediaCodecInfo) =
+            info.name.startsWith("OMX.google.") || info.name.startsWith("c2.android.") ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && info.isSoftwareOnly)
     }
 
     private class AndroidMuxer(private val muxer: MediaMuxer) : Muxer<MediaFormat> {
