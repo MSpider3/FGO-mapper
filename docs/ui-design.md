@@ -135,6 +135,7 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
 - **Tap:** opens in the system player (`ACTION_VIEW`).
 - **Long-press:** selection mode, with a **HorizontalFloatingToolbar** (Share, Delete, Select all, Close).
 - **Empty state:** a `MaterialShapes.Clover4Leaf` in `tertiaryContainer`, plus the line "Press F9 in game to record".
+- **Built (S6):** reached from FGA's Home ("Recordings" row, under Keymaps) until S8. The server chip is a plain label (`secondaryContainer` Surface), not an interactive chip. Delete asks first. An `ExtendedFloatingActionButton` Record / Stop recording stands in for Home's Record quick toggle; it asks for the microphone (29+) or storage (24–28) first, then records whatever the answer.
 
 ### 3.5 Settings
 
@@ -172,7 +173,7 @@ All overlay windows are `TYPE_ACCESSIBILITY_OVERLAY`, added through `TapperServi
 | Ready, labels hidden | `Circle` | `primaryContainer` | keyboard |
 | Labels shown | `Cookie9Sided` (morph) | `primary` | keyboard filled |
 | Paused | `Circle` | `surfaceVariant`, 40% | pause |
-| Recording | current shape + 10 dp `error` dot badge, pulsing | — | — |
+| Recording | current shape + 10 dp `error` dot badge on its top-right corner, pulsing (alpha 1 → 0.35, 700 ms), drawn over the shape at full opacity | — | — |
 
 - Shape changes animate as a morph, using the motion scheme's spatial spring.
 - **Tap:** toggle labels. With detection off, a tap starts detection instead (consent flow).
@@ -200,7 +201,7 @@ A **HorizontalFloatingToolbar** (vibrant colors) next to the bubble, on the side
 
 `[ Labels ] [ Edit ] [ Record ● ] [ Pause ] [ EN|JP|Auto ] [ Detection ⏻ ] [ ✕ ]`
 
-- Each item is an `IconButton` with a tooltip; Record is a `ToggleButton`.
+- Each item is an `IconButton` with a tooltip; Record is a `ToggleButton`, checked while recording. With detection off it asks consent first, then records.
 - The server item cycles Auto → EN → JP.
 - The toolbar auto-closes after 4 s idle, or on a tap outside (`FLAG_WATCH_OUTSIDE_TOUCH`).
 

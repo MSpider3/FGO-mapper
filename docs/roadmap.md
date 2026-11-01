@@ -12,7 +12,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S3 | Overlay: bubble, labels, toolbar | ✅ |
 | S4 | Keyboard scrolling | 🟨 |
 | S5 | Keymap editing (overlay + app) + import/export | 🟨 |
-| S6 | Recording | ⬜ |
+| S6 | Recording | 🟨 |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
 | S8 | App UI polish, setup flow, release build | ⬜ |
 
@@ -168,7 +168,13 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - The 5-minute recording test passes on Waydroid ([waydroid-dev.md](waydroid-dev.md) section 7, #7 and #8).
 - Recording + detection run together on an **Android 14+ emulator** (AVD, API 34/35) with no `SecurityException`.
 
-**Notes:** —
+**Notes:**
+- Code done (2026-11-02), device check pending (Waydroid #7/#8, the API 34+ AVD run). Recipes: [waydroid-dev.md](waydroid-dev.md) §4 "Recording (S6)".
+- Built: the encoder target and constant-frame-rate slots in `GlFanout`; `record/Recording` (AVC, async), `AudioCapture` (playback capture → AAC), `RecordingFile` (MediaStore, legacy path on 24–28); `MuxerSink` and `VideoGeometry` in `:mapper` ([capture-and-recording.md](capture-and-recording.md) §3 "Built").
+- Hooks: `F9` (`toggle_record`), the toolbar's Record toggle, the bubble's pulsing dot, and a Recordings screen reached from FGA's Home (a "Recordings" row, like Keymaps) with a Record/Stop FAB, until S8's Home. With capture off, any of them asks consent first and records on that one projection.
+- Defaults: 30 fps, 8 Mbps, 1080p, **720p when the encoder is software-only** (Waydroid: `OMX.google.h264.encoder`). No resolution/fps/bitrate settings yet (S8 settings).
+- Microphone (for game audio) is asked by the Recordings screen's Record button; `F9` without it records video only and toasts why.
+- Tests: `MuxerSinkTest` (JVM: start after all tracks, early samples dropped, key-frame wait, video-only, abandoned audio, geometry). Instrumented `RecordingTest` (10 s file, stop capture mid-recording) needs capture running, e.g. `appops set … PROJECT_MEDIA allow`; it skips otherwise.
 
 ## S7 — Playthrough capture
 

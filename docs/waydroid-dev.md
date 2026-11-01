@@ -116,6 +116,29 @@ adb logcat -s 'FgoMapper/Keymap:V' 'FgoMapper/Edit:V' 'FgoMapper/Key:V' AndroidR
 
 Edit mode: long-press the bubble (`adb shell input swipe X Y X Y 1000` on it), tap Edit; the toolbar sits bottom-centre (Add, Undo, Done, Cancel). Key presses for assignment work through the debug key hook. A pushed file is read only at service start (`adb shell run-as … cp /sdcard/… files/keymaps/en.json`, then toggle the accessibility service).
 
+### Recording (S6)
+
+`F9` (or the toolbar's Record) toggles recording; with capture off it opens the consent dialog first. Game audio needs the microphone permission; without it the file is video-only and a toast says why.
+
+```bash
+adb shell pm grant io.github.fgomapper.debug android.permission.RECORD_AUDIO        # game audio (else video only)
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key F9   # start / stop (FGO in front)
+adb logcat -s 'FgoMapper/Record:V' 'FgoMapper/Capture:V' 'FgoMapper/Classify:I' AndroidRuntime:E
+# FgoMapper/Record: recording started encoder=OMX.google.h264.encoder software=true 1280x692@30fps 8000kbps audio=on source=1920x1040 → FGO_EN_20261102_153012.mp4
+# FgoMapper/Record: recording saved FGO_EN_20261102_153012.mp4 duration=300.0s frames=9000 redrawn=… dropped=… early-samples-dropped=…
+adb shell ls -l '/sdcard/Movies/FGO Mapper/'
+adb pull '/sdcard/Movies/FGO Mapper/FGO_EN_20261102_153012.mp4' /tmp/
+ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,avg_frame_rate -of compact /tmp/FGO_EN_20261102_153012.mp4
+```
+
+`dropped` near 0 means the encoder keeps up; `redrawn` is high on still screens (expected). While recording, `FgoMapper/Classify` times should stay ≤ 30 ms. A file still being written is `IS_PENDING` and hidden from other apps (`ls` shows it as `.pending-…`).
+
+Instrumented `RecordingTest` (10 s file; capture stopped mid-recording) needs capture running without a human: `adb shell appops set io.github.fgomapper.debug PROJECT_MEDIA allow` makes Android grant consent with no dialog (`appops set … PROJECT_MEDIA default` undoes it). Without it, the test skips unless you tap Start now within 20 s. It checks the audio track only when RECORD_AUDIO is granted, and deletes its files.
+
+```bash
+adb shell am instrument -w -r -e class io.github.fgomapper.record.RecordingTest io.github.fgomapper.debug.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 ### Instrumented tests
 
 ```bash

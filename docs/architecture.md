@@ -42,7 +42,7 @@ There are two Android components, and each has a separate life:
 |---|---|---|---|
 | `:libautomata` | pure Kotlin/JVM | FGA, **unchanged** | `Location`, `Region`, `Size`, `Scale`, `Transformer`, `GameAreaManager`, `ImageMatcher`, `ScreenshotManager`, `Swiper`, `Highlighter`, `Pattern` |
 | `:scripts` | pure Kotlin/JVM | FGA, **trimmed** | `FgoGameAreaManager`, `locations/*` (all kept, for upstream merges), `Images.kt`, `enums/GameServerEnum.kt` (EN/JP only), the enums/models `locations/*` needs, `IScriptMessages`, `FgoAutomataApi`. `entrypoints/*`, `modules/*`, `supportSelection` and OCR deleted. |
-| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; `api` dependency on `:scripts`, which brings `:libautomata`) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `KeymapStore` (atomic file save, default fallback), `KeymapEdits` (`with`, `withScreen`, `EditPoints`), `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `fgaLocations` (FGA's location graph wired by hand), `FreshFrameGate` (stale-frame rule), `KeyRouterCore` (gating and queue logic, no Android) |
+| `:mapper` | pure Kotlin/JVM (`:app` depends on it; uses kotlinx-serialization-json's tree API; `api` dependency on `:scripts`, which brings `:libautomata`) | **new** | `Screen`, `KeyChord`, `Action`, `Keymap` + JSON codec + `resolve()`, `KeymapStore` (atomic file save, default fallback), `KeymapEdits` (`with`, `withScreen`, `EditPoints`), `RefResolver` (ref name → FGA `Location`), `ScreenClassifier` (on `ImageMatcher`), `fgaLocations` (FGA's location graph wired by hand), `FreshFrameGate` (stale-frame rule), `KeyRouterCore` (gating and queue logic, no Android), `MuxerSink` (recording track/start rules over a `Muxer` interface), `VideoGeometry` (recording size, letterbox) |
 | `:prefs` | Android lib | FGA, **trimmed** | settings keys (flow-preferences) |
 | `:app` | Android app | FGA + **new** `io.github.fgomapper.*` | services, GL capture, recorder, overlays, Compose UI, Hilt wiring |
 
@@ -65,11 +65,11 @@ There are two Android components, and each has a separate life:
    │   │              MapperWorker, ScreenDetector (FGA graph → ScreenClassifier + RefResolver)
    │   ├─ capture/    CaptureService, CaptureConsentActivity, GlFanout, EglCore, FullFrameRect (shader),
    │   │              CaptureFrames (FGA ScreenshotService over the detection ImageReader)
-   │   ├─ record/     Recorder, AudioCapture, MuxerSink
+   │   ├─ record/     Recording (AVC + muxer), AudioCapture, RecordingFile (MediaStore); MuxerSink is in :mapper
    │   ├─ keymap/     KeymapRepository (user keymap files, StateFlow per server, SAF import/export)
    │   ├─ overlay/    OverlayHost (windows), OverlayState (shared flows), OverlayUi (Bubble, BubbleToolbar,
    │   │              LabelLayer), EditLayer + EditSession (edit mode)
-   │   ├─ ui/         Compose screens: keymaps/ (S5); later setup, home, recordings, settings; theme/
+   │   ├─ ui/         Compose screens: keymaps/ (S5), recordings/ (S6); later setup, home, settings; theme/
    │   └─ di/         Hilt modules
    └─ src/main/assets/{En,Jp}/  FGA templates      keymaps/default.json
 ```
@@ -111,7 +111,8 @@ sequenceDiagram
 | `MapperWorker` (single-thread coroutine dispatcher) | classify, resolve, gesture dispatch, waiting for completion; while labels show, a 330 ms classify → keycaps loop between presses (never acts) |
 | `GlThread` (HandlerThread) | EGL context, `SurfaceTexture.onFrameAvailable`, draws to ImageReader and encoder surfaces |
 | `ImageReader` handler | none; frames are pulled on demand by the classifier (FGA style, `acquireLatestImage`) |
-| codec threads | MediaCodec async callbacks → `MuxerSink` (synchronized) |
+| `Recorder` (single-thread executor in `CaptureService`) | recording start and stop: codec setup, drain, muxer stop, MediaStore publish |
+| codec threads (`RecordCodec` HandlerThread) | MediaCodec async callbacks → `MuxerSink` (synchronized) |
 | `AudioCapture` thread | `AudioRecord.read` loop → AAC encoder |
 
 ## 5. State
@@ -123,7 +124,7 @@ sequenceDiagram
 | labels visible, bubble position | `OverlayState` / `OverlayHost` → `SharedPreferences` `fgomapper_overlay` | pref |
 | paused | `KeyRouterCore`, mirrored to `OverlayState.paused` | no |
 | current screen | `ScreenClassifier` last result (StateFlow) | no |
-| capture running, recording running | `CaptureService` (StateFlow, exposed via a bound binder or a Hilt singleton) | no |
+| capture running, recording running | `CaptureService.running` / `.recording` (Compose `State` in its companion) | no |
 | settings | `:prefs` | pref |
 
 UI and overlays observe `StateFlow`s and never poll services.
