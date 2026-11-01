@@ -153,7 +153,7 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 
 ## 7. Keycap labels
 
-The default label comes from the chord: `SPACE→␣`, `ENTER→⏎`, `ESCAPE→Esc`, `TAB→Tab`, `PAGE_UP→PgUp`, `PAGE_DOWN→PgDn`, `DPAD_UP→↑`, `DPAD_DOWN→↓`, `F1→F1`. Digits and letters show as themselves. Modifiers are prefixed as `⇧`, `⌃` and `⌥`. A `label` field overrides it.
+The default label comes from the chord: `SPACE→␣`, `ENTER→⏎`, `ESCAPE→Esc`, `TAB→Tab`, `PAGE_UP→PgUp`, `PAGE_DOWN→PgDn`, `DPAD_UP→↑`, `DPAD_DOWN→↓`, `F1→F1`. Digits and letters show as themselves. Modifiers are prefixed in chord order as `⌃`, `⇧`, `⌥` and `⌘` (Meta). A `label` field overrides it. `Keycaps.label` (`:mapper`) implements this.
 
 ## 8. Edit mode → file
 

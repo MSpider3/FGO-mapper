@@ -18,6 +18,11 @@ class KeyRouterCore(private val keymap: Keymap) {
     var paused = false
         private set
 
+    /** The pause key, or the overlay toolbar's Pause. */
+    fun togglePause() {
+        paused = !paused
+    }
+
     // Keyed by key name, not chord: modifiers are often released before the key itself.
     private val consumedDowns = HashSet<String>()
     private val lastFired = HashMap<String, Long>()
@@ -64,7 +69,7 @@ class KeyRouterCore(private val keymap: Keymap) {
         }
         consumedDowns += key
         lastFired[key] = nowMs
-        if (chord == keymap.pauseChord) paused = !paused
+        if (chord == keymap.pauseChord) togglePause()
         return Verdict.ACT
     }
 
