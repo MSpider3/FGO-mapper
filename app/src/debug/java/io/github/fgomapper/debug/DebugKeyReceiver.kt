@@ -3,6 +3,8 @@ package io.github.fgomapper.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
@@ -17,6 +19,8 @@ import timber.log.Timber
  * gate (FGO foreground, IME, pause), keymap, worker, classify, gesture.
  *
  * `--es key SHIFT+1` (keymap chord spelling) or `--ei code <KeyEvent keycode>`.
+ * `--ei repeat N` holds the key: after the DOWN come N repeat DOWNs (repeatCount 1..N, same
+ * downTime) every `--ei interval_ms M` (default 50), then the UP, like a held physical key.
  */
 class DebugKeyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -35,14 +39,19 @@ class DebugKeyReceiver : BroadcastReceiver() {
         if (chord?.shift == true) meta = meta or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
         if (chord?.alt == true) meta = meta or KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON
         if (chord?.meta == true) meta = meta or KeyEvent.META_META_ON or KeyEvent.META_META_LEFT_ON
-        val now = SystemClock.uptimeMillis()
-        fun event(action: Int) = KeyEvent(
-            now, SystemClock.uptimeMillis(), action, code, 0, meta,
+        val repeats = intent.getIntExtra("repeat", 0).coerceAtLeast(0)
+        val interval = intent.getIntExtra("interval_ms", 50).coerceAtLeast(1).toLong()
+        val downTime = SystemClock.uptimeMillis()
+        fun event(action: Int, repeat: Int) = KeyEvent(
+            downTime, SystemClock.uptimeMillis(), action, code, repeat, meta,
             KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD,
         )
-        // onReceive runs on the main thread, where KeyRouter expects its key events.
-        val consumed = router.onKeyEvent(event(KeyEvent.ACTION_DOWN))
-        router.onKeyEvent(event(KeyEvent.ACTION_UP))
-        Timber.tag("FgoMapper/DebugKey").i("%s consumed=%s", KeyEvent.keyCodeToString(code), consumed)
+        // onReceive runs on the main thread, where KeyRouter expects its key events; the held
+        // events are posted there too, never slept on.
+        val consumed = router.onKeyEvent(event(KeyEvent.ACTION_DOWN, 0))
+        Timber.tag("FgoMapper/DebugKey").i("%s consumed=%s repeat=%d", KeyEvent.keyCodeToString(code), consumed, repeats)
+        val main = Handler(Looper.getMainLooper())
+        for (i in 1..repeats) main.postDelayed({ router.onKeyEvent(event(KeyEvent.ACTION_DOWN, i)) }, i * interval)
+        main.postDelayed({ router.onKeyEvent(event(KeyEvent.ACTION_UP, 0)) }, repeats * interval)
     }
 }

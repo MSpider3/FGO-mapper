@@ -70,6 +70,15 @@ adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.d
 adb logcat -s 'FgoMapper/DebugKey:V' 'FgoMapper/Key:V' 'FgoMapper/Classify:V' 'FgoMapper/Gesture:V' 'FgoMapper/Capture:V' AndroidRuntime:E
 ```
 
+Holding a key: `--ei repeat N` sends the DOWN, then N repeat DOWNs (`repeatCount` 1..N, same `downTime`) every `--ei interval_ms M` (default 50), then the UP, all through `KeyRouter.onKeyEvent` on the main thread like a real held key:
+
+```bash
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key PAGE_DOWN --ei repeat 60   # ~3 s hold
+adb shell am broadcast -a io.github.fgomapper.DEBUG_KEY -p io.github.fgomapper.debug --es key DPAD_DOWN --ei repeat 40 --ei interval_ms 75
+```
+
+While held, at most one swipe runs per 400 ms, and none while the previous one is still running (one `FgoMapper/Key: PAGE_DOWN → {…} screen=…` line per swipe: `{"ref":"support.list.swipe"}` on support, `{"swipe":…}` elsewhere); no swipe starts after the UP.
+
 `-p` is required: Android 8+ doesn't deliver implicit broadcasts to manifest receivers. Each press logs `FgoMapper/DebugKey: KEYCODE_1 consumed=true`, then `FgoMapper/Classify: screen=battle 12ms` and `FgoMapper/Key: 1 → {"ref":"battle.skill.A1"} screen=battle`.
 
 ### Overlay (S3)
