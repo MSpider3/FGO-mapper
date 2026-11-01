@@ -55,7 +55,11 @@ class ScreenDetector(
     fun detect(frames: ScreenshotService, frameId: Long, server: GameServer): Detection {
         val window = window()
         val g = graph?.takeIf { it.frames === frames && it.window == window && it.server == server }
-            ?: Graph(frames, window, server).also { graph = it }
+            ?: Graph(frames, window, server).also {
+                // Its cached snapshot is a submat that keeps the old session's frame alive.
+                close()
+                graph = it
+            }
         val start = System.nanoTime()
         // FGA's useSameSnapIn, split so the snapshot (gray conversion + crop) is timed on its own.
         g.screenshots.snapshot()
@@ -69,6 +73,12 @@ class ScreenDetector(
         Timber.tag("FgoMapper/Classify").i("screen=%s %dms", screen.key, (end - start) / 1_000_000)
         Timber.tag("FgoMapper/Classify").d("split snap=%.1fms %s", (snapped - start) / 1e6, g.classifier.lastSplit)
         return Detection(screen, g)
+    }
+
+    /** Worker thread, like [detect]. */
+    fun close() {
+        graph?.screenshots?.close()
+        graph = null
     }
 
     inner class Graph(val frames: ScreenshotService, val window: Region, val server: GameServer) {

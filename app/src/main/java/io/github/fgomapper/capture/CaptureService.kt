@@ -83,8 +83,13 @@ class CaptureService : Service() {
         override fun onCapturedContentResize(width: Int, height: Int) {
             val metrics = metrics()
             Timber.tag(TAG).i("content resized to %dx%d", width, height)
-            display?.resize(width, height, metrics.densityDpi)
-            fanout?.resize(Size(width, height), detectionSize(Size(width, height)))
+            try {
+                display?.resize(width, height, metrics.densityDpi)
+                fanout?.resize(Size(width, height), detectionSize(Size(width, height)))
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "resize failed, stopping capture")
+                stopSelf()
+            }
         }
     }
 
@@ -119,7 +124,10 @@ class CaptureService : Service() {
 
         val metrics = metrics()
         val source = Size(metrics.widthPixels, metrics.heightPixels)
-        val fanout = GlFanout(source, detectionSize(source)).also { this.fanout = it }
+        val fanout = GlFanout(source, detectionSize(source)) { e ->
+            Timber.tag(TAG).e(e, "GL thread failed, stopping capture")
+            mainHandler.post { stopSelf() }
+        }.also { this.fanout = it }
         // The one and only display for this projection: resize it, never recreate it.
         display = projection.createVirtualDisplay(
             "FgoMapper", source.width, source.height, metrics.densityDpi,
@@ -179,8 +187,12 @@ class CaptureService : Service() {
             unregisterCallback(callback)
             stop()
         }
-        fanout?.close()
+        // Frames first: close() waits for an in-flight refresh, which reads the reader fanout frees.
         frames?.close()
+        fanout?.close()
+        // A resize callback already posted to mainHandler must find nothing to touch.
+        display = null
+        fanout = null
         projection = null
         Timber.tag(TAG).i("capture stopped")
         super.onDestroy()

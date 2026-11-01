@@ -66,6 +66,8 @@ class MapperWorker(
     fun close() {
         queue.close()
         scope.cancel()
+        // On the worker thread, after any press still running; shutdown still runs queued tasks.
+        dispatcher.executor.execute { detector.close() }
         dispatcher.close()
     }
 
@@ -112,12 +114,15 @@ class MapperWorker(
                         else -> return
                     }
                 }.flatten()
+                if (tooManyTaps(points.size)) return
                 // FGA's click already waits clickWaitTime (300 ms) after each tap.
-                gesture { points.take(MAX_TAPS).forEach { (at, anchor) -> gestures.tap(at, anchor) } }
+                gesture { points.forEach { (at, anchor) -> gestures.tap(at, anchor) } }
             }
             is Action.Ref -> when (val target = resolve(action.name, detection)) {
                 null -> Unit
-                is RefTarget.Taps -> gesture { target.at.take(MAX_TAPS).forEach { gestures.tap(it.toPoint(), Anchor.LEFT) } }
+                is RefTarget.Taps -> if (!tooManyTaps(target.at.size)) {
+                    gesture { target.at.forEach { gestures.tap(it.toPoint(), Anchor.LEFT) } }
+                }
                 is RefTarget.Swipe -> gesture { gestures.swipe(target.from.toPoint(), target.to.toPoint(), Anchor.LEFT) }
             }
             is Action.Back -> gesture { gestures.back() }
@@ -139,8 +144,16 @@ class MapperWorker(
             Timber.tag(TAG).e(e, "ref %s failed", ref)
             null
         }
-        if (target == null) Timber.tag(TAG).w("ref %s not resolved (no battle_menu match, or unknown ref)", ref)
+        when {
+            detection == null -> Timber.tag(TAG).w("ref %s needs a detected screen (capture off, or classification failed)", ref)
+            target == null -> Timber.tag(TAG).w("ref %s not resolved (no battle_menu match, or unknown ref)", ref)
+        }
         return target
+    }
+
+    /** ADR-007 caps one press at [MAX_TAPS]; a longer sequence runs not at all rather than cut short. */
+    private fun tooManyTaps(count: Int) = (count > MAX_TAPS).also {
+        if (it) Timber.tag(TAG).w("%d taps exceed the %d-tap limit, nothing done", count, MAX_TAPS)
     }
 
     private fun taps(ref: String, detection: ScreenDetector.Detection?) =

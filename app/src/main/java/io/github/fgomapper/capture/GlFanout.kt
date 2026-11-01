@@ -17,7 +17,12 @@ import java.util.concurrent.CountDownLatch
  * frames to each target (docs/capture-and-recording.md §2). S2 has one target, the detection
  * ImageReader; S6 adds the encoder surface as a second target on the same context.
  */
-class GlFanout(source: Size, detection: Size) : AutoCloseable {
+class GlFanout(
+    source: Size,
+    detection: Size,
+    /** A GL-thread failure; called on the GL thread, capture should stop. */
+    private val onError: (Throwable) -> Unit,
+) : AutoCloseable {
     private val thread = HandlerThread("GlThread").apply { start() }
     private val handler = Handler(thread.looper)
 
@@ -34,7 +39,10 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
 
     private var lastDraw = 0L
     private var drawPending = false
-    private val drawRunnable = Runnable { drawDetection() }
+    private val drawRunnable = Runnable { guarded { drawDetection() } }
+
+    /** GL thread only. A frame message posted before [close] can still arrive after it. */
+    private var closed = false
 
     /** Give this to `createVirtualDisplay`. */
     lateinit var inputSurface: Surface
@@ -48,7 +56,7 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
             texture = rect.createTexture()
             surfaceTexture = SurfaceTexture(texture).apply {
                 setDefaultBufferSize(source.width, source.height)
-                setOnFrameAvailableListener({ onFrame() }, handler)
+                setOnFrameAvailableListener({ guarded { onFrame() } }, handler)
             }
             inputSurface = Surface(surfaceTexture)
         }
@@ -62,8 +70,11 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
         surfaceTexture.setDefaultBufferSize(source.width, source.height)
         if (detection != detectionSize) {
             egl.releaseSurface(readerEgl)
-            synchronized(readerLock) { reader.close() }
-            createReader(detection)
+            // One lock hold, so a reader thread never sees the closed reader.
+            synchronized(readerLock) {
+                reader.close()
+                createReader(detection)
+            }
         }
     }
 
@@ -74,6 +85,17 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
         readerEgl = egl.createWindowSurface(newReader.surface)
         detectionSize = size
         egl.makeCurrent(readerEgl)
+    }
+
+    /** Frame callbacks must never throw: an exception on the GL thread kills the app. */
+    private fun guarded(block: () -> Unit) {
+        if (closed) return
+        try {
+            block()
+        } catch (e: Exception) {
+            closed = true
+            onError(e)
+        }
     }
 
     private fun onFrame() {
@@ -101,6 +123,7 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
 
     override fun close() {
         onGl {
+            closed = true
             handler.removeCallbacks(drawRunnable)
             surfaceTexture.setOnFrameAvailableListener(null)
             inputSurface.release()
@@ -113,11 +136,11 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
         thread.quitSafely()
     }
 
-    /** Runs [block] on the GL thread and waits; GL state must only be touched there. */
+    /** Runs [block] on the GL thread and waits; GL state must only be touched there. No-op once the thread quit. */
     private fun onGl(block: () -> Unit) {
         var error: Throwable? = null
         val done = CountDownLatch(1)
-        handler.post {
+        val posted = handler.post {
             try {
                 block()
             } catch (e: Throwable) {
@@ -126,6 +149,8 @@ class GlFanout(source: Size, detection: Size) : AutoCloseable {
                 done.countDown()
             }
         }
+        // A quit looper drops the message; waiting would hang the caller (main thread: ANR).
+        if (!posted) return
         done.await()
         error?.let { throw it }
     }
