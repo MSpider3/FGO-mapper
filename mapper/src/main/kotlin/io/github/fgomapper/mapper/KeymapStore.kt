@@ -19,13 +19,22 @@ class KeymapStore(private val dir: File, private val defaultJson: () -> String) 
         val file = file(name)
         if (!file.exists()) return Loaded(default(), custom = false)
         return try {
-            Loaded(KeymapCodec.decode(file.readText()), custom = true)
+            Loaded(withNewScreens(KeymapCodec.decode(file.readText())), custom = true)
         } catch (e: KeymapException) {
             // The bad file stays until the next save replaces it, so it can still be pulled for a look.
             Loaded(default(), custom = false, error = "${file.name}: ${e.message}")
         } catch (e: IOException) {
             Loaded(default(), custom = false, error = "${file.name}: $e")
         }
+    }
+
+    /**
+     * Adds the default's screens that [saved] lacks, so an app update's new screens reach users who
+     * edited their keymap. Safe because unbinding a screen's last key keeps it as an empty section.
+     */
+    private fun withNewScreens(saved: Keymap): Keymap {
+        val missing = default().screens - saved.screens.keys
+        return if (missing.isEmpty()) saved else Keymap(LinkedHashMap(saved.screens).apply { putAll(missing) })
     }
 
     /** The bundled default; an invalid one is a build bug, so every key passes through. */

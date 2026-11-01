@@ -202,7 +202,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Live, keys only: drops page `SPACE → result.next screen=result`; Quest Clear rewards via the global `Space`; quest list `ENTER`/`1 → quest.first screen=quest_menu`; support `1` → party; `ENTER → party.start screen=party` started the quest; a full quest (story skip, skill + confirm, cards, results) back to the next quest list.
 - Fixed on device: a support list with the オススメ tab selected read as `other` (`support_filter` 0.77); second template `support_filter_rec`, reference `Jp/support/05.png`.
 - Instrumented `ScreenClassifierTest` OK over 83 images.
-- A saved user keymap (from editing) hides new default screens and keys: the JP keymap saved during S5 tests had to be reset to see `party`/`quest_menu`. Before release (S8), merge new default screens into saved keymaps.
+- A saved user keymap hid new default screens (the JP keymap saved during S5 tests had to be reset to see `party`). Fixed: loading merges in default screens the file lacks (`KeymapStore`, tested). New keys on an existing screen still don't reach edited keymaps; that would need versioned defaults.
 - Left: quest list `2`/scroll (needs a node with several quests), dialogs, the EN pass, manual test plan #1–#6 (#4 IME needs host keys).
 
 ## S8 — Polish and release

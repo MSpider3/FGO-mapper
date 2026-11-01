@@ -30,6 +30,18 @@ class KeymapStoreTest {
     }
 
     @Test
+    fun `screens added to the default after a save are merged in, emptied ones stay empty`() {
+        val newDefault = """{"version":1,"screens":{"global":{"SPACE":{"tap":[0,720],"anchor":"center"}},""" +
+            """"party":{"ENTER":{"ref":"party.start"}},"story":{"S":{"ref":"story.skip"}}}}"""
+        // Saved by an older app version: no party section; story emptied by the user.
+        store.save("en", edited.withScreen(Screen.STORY, emptyMap()))
+        val loaded = KeymapStore(dir) { newDefault }.load("en").keymap
+        assertEquals(Action.Ref("party.start"), loaded.resolve(Screen.PARTY, KeyChord("ENTER")))
+        assertEquals(emptyMap(), loaded.screens[Screen.STORY])
+        assertEquals(Action.Tap(Point(300, 900)), loaded.resolve(Screen.BATTLE, KeyChord("1", shift = true)))
+    }
+
+    @Test
     fun `save replaces an existing file`() {
         store.save("en", default)
         store.save("en", edited)

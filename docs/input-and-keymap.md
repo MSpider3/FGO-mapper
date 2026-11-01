@@ -70,6 +70,7 @@ Outside a script run there is no `ScriptComponent`, so `GestureExecutor` builds 
 
 Storage: `filesDir/keymaps/en.json` and `jp.json`, owned by `KeymapRepository` (`:app`, one per process, so the accessibility service and the app UI share it; file handling is `KeymapStore` in `:mapper`).
 - **Default:** `assets/keymaps/default.json`, shared by EN and JP. It is not copied: a missing user file means the default, and **Reset** deletes the user file.
+- **App updates:** loading a user file adds the default's screens it lacks, so new screens reach users who edited their keymap. A screen the user emptied stays, as an empty section. (An imported file missing a screen gets it on the next load.)
 - **Corrupt user file:** logged with the codec's JSON-path error (`FgoMapper/Keymap`), the default applies, and the file stays until the next save replaces it.
 - **Save:** write `<name>.json.tmp`, fsync, rename over `<name>.json`, so a crash leaves the old file or the new one. The in-memory keymap (a `StateFlow`) changes only after the write succeeds.
 - **Which file:** the toolbar's server pick, else the FGO package last in front, else EN. The key gate and the worker read the live keymap on every press, so a save applies from the next key without restarting the service.
