@@ -100,7 +100,8 @@ Game area during battle is 16:9 inside the 1920×1040 screen: ~1848×1040 at x�
 - Identify: "Confirm Skill Use" panel, skill icon + name + Cooldown, ✕ top-right of panel.
 - Elements: Cancel (648, 610); OK (1264, 610); ✕ (1640, 260).
 - Keys: `Enter` → OK, `Esc` → Cancel. **On by default.** Either the skill key needs a second press, or the setup guide tells the user to turn off skill confirmation in game Settings (FGA does the same). Decide in S2.
-- **S2 finding (JP, A2):** the classifier says `battle` here (dimmed Attack still matches), so `Enter` → `battle.attack` tapped (1697, 867) outside the panel and **cancelled the skill**. Needs its own screen (FGA has `Jp/skill_use.png`) checked before `battle`, or the guide must turn confirmation off. Probably the same on EN.
+- **Fixed after A2:** its own `skill_confirm` screen (FGA `skill_use.png`, EN + JP) is checked before `battle`; `Enter` → `skill.ok`, `Esc` → back.
+- **S2 finding (JP, A2):** the classifier said `battle` here (dimmed Attack still matches), so `Enter` → `battle.attack` tapped (1697, 867) outside the panel and **cancelled the skill**. Needs its own screen (FGA has `Jp/skill_use.png`) checked before `battle`, or the guide must turn confirmation off. Probably the same on EN.
 - JP diff: スキル使用 title, キャンセル / 決定, チャージタイム n; same positions.
 - Seen in: En/skill_confirm/01.png, Jp/skill_confirm/01–02.png
 
@@ -282,5 +283,5 @@ After the tutorial's first section the game queues ~10 popups: Total + Consecuti
 - **Layout is the same as EN everywhere.** Every shared screen has the same tap points (±10 px). Differences are labels, a few extra JP buttons (ヘルプ pills, event / campaign strips, 自動編成設定, 青銅の苗木交換) and screen order (data update before title; popups after the enhance tutorial, not on Terminal).
 - **JP text the classifier or keys depend on:** servant_target 対象を選択してください (needs `Jp/select_target.png`), cards 戻る (`Jp/cards_back.png`), battle バトルメニュー / マスタースキル (`Jp/battle_menu.png`), skill_confirm スキル使用 (`Jp/skill_use.png`). These are English-only on EN and have no art fallback. Attack, support (back arrow + all-class icon), RESULT, SKIP and the card type words are the same art on both servers.
 - S2 on JP (debug key hook): story `S`, battle `1–9` / `Enter` / `Z X C` / `Tab` / `W`, cards `1–5` / `8`, target picker `1` / `2`, result `Space`, support `PgDn`, `Esc` → back all worked. **Target picker verified:** `screen=servant_target` → `target.servant.A` (542, 636) buffed servant A.
-- **Misclassification:** skill_confirm → `battle`; `Enter` taps Attack outside the panel and cancels the skill. Also expected gaps: generic dialogs, result_drops, party_confirm → `other` (unbound).
+- **Misclassification:** skill_confirm → `battle`; `Enter` tapped Attack outside the panel and cancelled the skill (fixed after A2: own screen). Also expected gaps: generic dialogs, result_drops, party_confirm → `other` (unbound).
 - Not seen yet: withdraw / continue / game-over, enemy NP gauges, NP card of servant 2, CE / command-code screens, Interludes, event quests, the JP SQ purchase page (deliberately not opened).

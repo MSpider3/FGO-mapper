@@ -41,6 +41,7 @@ enum class Screen(val key: String) {
     BATTLE("battle"),
     CARDS("cards"),
     SERVANT_TARGET("servant_target"),
+    SKILL_CONFIRM("skill_confirm"),
     STORY("story"),
     RESULT("result"),
     SUPPORT("support"),

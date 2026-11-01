@@ -16,11 +16,12 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 |---|---|---|---|
 | 1 | `cards` | `cards_back` (the `◀ Back` / `◀ 戻る` button, mapper-only template) in a 300×120 region around `AttackScreenLocations.backClick` | present whatever the cards show: picked cards cover their type icon with a "1st Attack" badge and tutorial slots can be empty, so the type icons are not used. One match instead of 15. Checked first because the battle UI is partly behind it |
 | 2 | `servant_target` | `select_target` (the "Select Target" title, mapper-only template) in `Region(-400, 340, 800, 90).xFromCenter()` | skill target picker. FGA's `target_servant.png` is the enemy "SERVANT" label, not this |
-| 3 | `battle` | `battle` in `BattleScreenLocations.screenCheckRegion` | FGA's `Battle.isIdle()`; Attack button visible |
-| 4 | `support` | `support_filter` (the blue ▷ filter tab left of the class row, mapper-only template) in `SupportScreenLocations.screenCheckRegion` | FGA's `support_screen.png` includes the old Return button and scores 0.75 on the current UI. The tab is the same on EN and JP, 16:9 and wide |
-| 5 | `story` | `storyskip` in its region | |
-| 6 | `result` | `result` or `bond` in their regions | FGA `AutoBattle.isInResult` subset |
-| 7 | `quest_menu` | `menu` in `menuScreenRegion` | |
+| 3 | `skill_confirm` | FGA's `skill_use` (EN "Confirm Skill Use" / JP スキル使用 title) in `BattleScreenLocations.skillUseRegion` | the skill confirmation dialog; the dimmed battle UI behind it still matches `battle`, so it goes first |
+| 4 | `battle` | `battle` in `BattleScreenLocations.screenCheckRegion` | FGA's `Battle.isIdle()`; Attack button visible |
+| 5 | `support` | `support_filter` (the blue ▷ filter tab left of the class row, mapper-only template) in `SupportScreenLocations.screenCheckRegion` | FGA's `support_screen.png` includes the old Return button and scores 0.75 on the current UI. The tab is the same on EN and JP, 16:9 and wide |
+| 6 | `story` | `storyskip` in its region | |
+| 7 | `result` | `result` or `bond` in their regions | FGA `AutoBattle.isInResult` subset |
+| 8 | `quest_menu` | `menu` in `menuScreenRegion` | |
 | — | `other` | no hit | only `global` keys apply |
 
 **Shortcut:** the stop-at-first-hit order works for these screens. When adding a screen that can co-occur with another (for example a dialog over battle), put it **above** the screen it covers. Dimmed screens still match: `TM_CCOEFF_NORMED` ignores brightness, so the Attack button behind the target picker scores 0.96.
@@ -90,7 +91,7 @@ FGA computes master-skill positions **relative to the matched `battle_menu` imag
 |---|---|---|
 | `quest_list/01` (EN and JP, current UI) | `other` (`menu` 0.51) | FGA's `menu.png` predates the current MENU button, same story as the old support template. `quest_menu` has no keys yet; re-crop it when S7 gives it some |
 | `result/02`, `result_drops/01`, `battle-result/*-exp`, `*-drops` | `other` | only `result`/`bond` are checked; `Space` is global anyway. Add FGA's `MasterExp`/drops checks if `result` gets its own keys |
-| `skill_confirm/01`, `battle_menu/01` (the Battle MENU dialog) | `battle` | dialogs over the dimmed battle UI; skill keys there tap behind the dialog. Give `skill_confirm` its own screen when labels show it (S3) |
+| `battle_menu/01` (the Battle MENU dialog) | `battle` | a dialog over the dimmed battle UI; skill keys there tap behind it. (`skill_confirm` got its own screen after A2: `Enter` there tapped Attack and cancelled the skill) |
 | `dialog_skip/01` | `story` | the dimmed SKIP pill still matches; `S` there taps SKIP then Yes |
 | `friend-summon/*` | `quest_menu` | `menu.png` is the generic MENU button; `quest_menu` has no keys yet (S7) |
-| JP | in the instrumented test | battle, battle_master, battle_menu, cards, servant_target, support (16:9 and wide), story, dialog_skip, result/01 and 10 `other` screens run with the JP templates (`select_target`, `cards_back` overrides). JP `result/02`, `result_drops`, `skill_confirm` and `quest_list` share the EN gaps above. Most `docs/reference-images/Jp` folders are not committed yet; until they are, a fresh checkout packages only the two grand-bond support shots |
+| JP | in the instrumented test | battle, battle_master, battle_menu, cards, servant_target, support (16:9 and wide), story, dialog_skip, result/01 and 10 `other` screens run with the JP templates (`select_target`, `cards_back` overrides). JP `result/02`, `result_drops` and `quest_list` share the EN gaps above. Most `docs/reference-images/Jp` folders are not committed yet; until they are, a fresh checkout packages only the two grand-bond support shots |

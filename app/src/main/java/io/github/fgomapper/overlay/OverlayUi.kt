@@ -433,3 +433,4 @@ internal fun screenName(screen: Screen) = when (screen) {
     Screen.QUEST_MENU -> R.string.mapper_screen_quest_menu
     Screen.OTHER -> R.string.mapper_screen_other
 }
+    Screen.SKILL_CONFIRM -> R.string.mapper_screen_skill_confirm

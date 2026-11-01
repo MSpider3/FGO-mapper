@@ -21,6 +21,7 @@
     <string name="mapper_screen_battle">Battle</string>
     <string name="mapper_screen_cards">Card select</string>
     <string name="mapper_screen_servant_target">Skill target</string>
+    <string name="mapper_screen_skill_confirm">Skill confirm</string>
     <string name="mapper_screen_story">Story</string>
     <string name="mapper_screen_result">Result</string>
     <string name="mapper_screen_support">Support</string>

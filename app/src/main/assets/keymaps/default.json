@@ -48,6 +48,9 @@
       "2": { "ref": "target.servant.B" },
       "3": { "ref": "target.servant.C" }
     },
+    "skill_confirm": {
+      "ENTER": { "ref": "skill.ok" }
+    },
     "story": {
       "S": { "ref": "story.skip" }
     },

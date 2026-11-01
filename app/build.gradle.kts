@@ -256,6 +256,7 @@ val classifierImages = mapOf(
     "En" to mapOf(
         "cards" to listOf("cards/01.png", "cards/03.png", "cards/05.png", "battle/battle-card-selection.png"),
         "servant_target" to listOf("servant_target/01.png", "battle/battle-skill-target.png"),
+        "skill_confirm" to listOf("skill_confirm/01.png"),
         "battle" to listOf(
             "battle/01.png", "battle/03.png", "battle/06.png", "battle/battle-screen.png",
             "battle/battle-master-skills.png", "battle_master/01.png", "battle_menu/01.png",
@@ -273,6 +274,7 @@ val classifierImages = mapOf(
     "Jp" to mapOf(
         "cards" to listOf("cards/01.png", "cards/02.png", "cards/03.png", "cards/04.png"),
         "servant_target" to listOf("servant_target/01.png", "servant_target/02.png", "servant_target/03.png"),
+        "skill_confirm" to listOf("skill_confirm/01.png", "skill_confirm/02.png"),
         "battle" to listOf(
             "battle/01.png", "battle/02.png", "battle/03.png", "battle/04.png",
             "battle_master/01.png", "battle_menu/01.png",

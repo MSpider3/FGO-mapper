@@ -19,6 +19,7 @@ class ScreenClassifierTest {
     fun `first hit wins, covering screens before the screen they cover`() {
         assertEquals(Screen.CARDS, on("cards_back.png" to 0.9, "battle.png" to 0.95))
         assertEquals(Screen.SERVANT_TARGET, on("select_target.png" to 0.9, "battle.png" to 0.95))
+        assertEquals(Screen.SKILL_CONFIRM, on("skill_use.png" to 0.9, "battle.png" to 0.95))
         assertEquals(Screen.BATTLE, on("battle.png" to 0.95, "menu.png" to 0.9))
         assertEquals(Screen.SUPPORT, on("support_filter.png" to 0.9))
         assertEquals(Screen.STORY, on("storyskip.png" to 0.9))
@@ -39,8 +40,8 @@ class ScreenClassifierTest {
     fun `a miss stays within the match budget and reports its split`() {
         assertEquals(Screen.OTHER, on())
         // One match per screen, two for result (docs/screen-detection.md §3).
-        assertEquals(8, matcher.calls)
-        assertEquals(listOf("cards", "servant_target", "battle", "support", "story", "result", "quest_menu"),
+        assertEquals(9, matcher.calls)
+        assertEquals(listOf("cards", "servant_target", "skill_confirm", "battle", "support", "story", "result", "quest_menu"),
             classifier.lastSplit.split(" ").map { it.substringBefore("=") })
         assertTrue(classifier.lastSplit.startsWith("cards=") && "ms/1 " in classifier.lastSplit)
     }

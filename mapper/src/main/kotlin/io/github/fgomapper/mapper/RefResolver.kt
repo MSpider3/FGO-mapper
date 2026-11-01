@@ -46,6 +46,7 @@ class RefResolver(
         "ABCDE".map { it.toString() }.zip(CommandCard.Face.list).forEach { (n, c) -> put("cards.face.$n") { tap(attack.clickLocation(c)) } }
         abc.zip(CommandCard.NP.list).forEach { (n, c) -> put("cards.np.$n") { tap(attack.clickLocation(c)) } }
         put("cards.back") { tap(attack.backClick) }
+        put("skill.ok") { tap(battle.skillOkClick) }
         // FGA's swipe scrolls the list down; the reverse scrolls back up. FGA's end point sits on the
         // class-filter bar and left of the list cards, and a drag that starts there doesn't move the
         // list (seen on Waydroid), so the reverse runs the same path shifted onto the cards.
@@ -108,6 +109,7 @@ class RefResolver(
             for (s in "ABCDE") add("cards.face.$s")
             for (s in "ABC") add("cards.np.$s")
             add("cards.back")
+            add("skill.ok")
             add("master.open")
             for (n in 1..3) add("master.skill.$n")
             add(SUPPORT_SWIPE)

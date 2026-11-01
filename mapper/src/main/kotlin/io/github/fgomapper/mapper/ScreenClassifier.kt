@@ -65,6 +65,8 @@ class ScreenClassifier(
     private val checks: List<Pair<Screen, () -> Boolean>> = listOf(
         Screen.CARDS to { has(cardsBackRegion, Images.CardsBack) },
         Screen.SERVANT_TARGET to { has(selectTargetRegion, Images.SelectTarget) },
+        // FGA's "use skill?" title; the dimmed battle UI behind it still matches battle.
+        Screen.SKILL_CONFIRM to { has(locations.battle.skillUseRegion, Images.SkillUse) },
         Screen.BATTLE to { has(locations.battle.screenCheckRegion, Images.BattleScreen) },
         // The ▷ filter tab, in FGA's support check region: the same on EN and JP, 16:9 and wide.
         Screen.SUPPORT to { has(locations.support.screenCheckRegion, Images.SupportFilter) },
