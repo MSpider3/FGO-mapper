@@ -30,6 +30,11 @@ class OverlayState {
     val acted = MutableSharedFlow<KeyChord>(extraBufferCapacity = 4)
 
     /** Labels are on screen, so the 330 ms classify loop runs (screen-detection.md §2). */
+    companion object {
+        /** The app's "Edit in game": open edit mode once FGO is in front. Process-wide, like CaptureService.running. */
+        val editRequested = MutableStateFlow(false)
+    }
+
     val labelsLive = combine(labelsVisible, fgoForeground, paused) { visible, fgo, paused -> visible && fgo && !paused }
         .distinctUntilChanged()
 }

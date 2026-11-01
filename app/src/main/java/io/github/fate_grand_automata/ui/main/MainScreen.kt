@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -217,6 +218,7 @@ sealed class MainScreenDestinations {
     object Discord : MainScreenDestinations()
     object Donate : MainScreenDestinations()
     object MoreOptions : MainScreenDestinations()
+    object Keymaps : MainScreenDestinations() // fgomapper: keymap editing
     object AccessibilitySettings : MainScreenDestinations()
     object OverlaySettings : MainScreenDestinations()
 }
@@ -278,6 +280,15 @@ private fun MainScreenContent(
                             title = stringResource(R.string.p_app_language),
                             icon = icon(Icons.Default.Language),
                             entries = LanguagePref.availableLanguages()
+                        )
+
+                        HorizontalDivider()
+
+                        // fgomapper: keymap editing
+                        Preference(
+                            title = stringResource(R.string.mapper_keymaps),
+                            icon = icon(Icons.Default.Keyboard),
+                            onClick = { navigate(MainScreenDestinations.Keymaps) }
                         )
 
                         HorizontalDivider()

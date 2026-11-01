@@ -9,6 +9,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- fgomapper: Keymaps → "Edit in game" launches FGO (package visibility, API 30+) -->
+    <queries>
+        <package android:name="com.aniplex.fategrandorder.en" />
+        <package android:name="com.aniplex.fategrandorder" />
+        <package android:name="io.rayshift.betterfgo.en" />
+        <package android:name="io.rayshift.betterfgo" />
+    </queries>
+
     <application
         android:name=".util.AutomataApplication"
         android:allowBackup="true"

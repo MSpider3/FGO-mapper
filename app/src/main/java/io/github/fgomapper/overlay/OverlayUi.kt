@@ -15,7 +15,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -350,7 +352,6 @@ private fun KeycapLayer(keycaps: List<ShownKeycap>, origin: Offset, acted: Flow<
 
 @Composable
 private fun KeycapChip(keycap: ShownKeycap, acted: Flow<KeyChord>) {
-    val colors = MaterialTheme.colorScheme
     val scale = remember { Animatable(1f) }
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     // ui-design §4.5: the key that just acted pulses.
@@ -360,22 +361,39 @@ private fun KeycapChip(keycap: ShownKeycap, acted: Flow<KeyChord>) {
             scale.animateTo(1f, spec)
         }
     }
-    val shape = RoundedCornerShape(8.dp)
     val description = stringResource(R.string.mapper_overlay_key, keycap.text)
-    Box(
+    KeycapBox(
+        keycap.text,
         Modifier
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
             }
-            .defaultMinSize(28.dp, 28.dp)
-            .background(colors.surfaceContainerHighest.copy(alpha = 0.85f), shape)
-            .border(1.dp, colors.outline, shape)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
             .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
+    )
+}
+
+/** ui-design §4.2 keycap; also the leading chip in the app's binding list. [edit]: the §4.4 edit-mode colours. */
+@Composable
+internal fun KeycapBox(text: String, modifier: Modifier = Modifier, edit: Boolean = false, content: @Composable () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier
+            .defaultMinSize(28.dp, 28.dp)
+            .background(if (edit) colors.primaryContainer else colors.surfaceContainerHighest.copy(alpha = 0.85f), shape)
+            .border(1.dp, colors.outline, shape)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Text(keycap.text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.onSurface)
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (edit) colors.onPrimaryContainer else colors.onSurface,
+        )
+        content()
     }
 }
 
@@ -404,7 +422,7 @@ private fun ScreenPill(screen: Screen, modifier: Modifier) {
 }
 
 @StringRes
-private fun screenName(screen: Screen) = when (screen) {
+internal fun screenName(screen: Screen) = when (screen) {
     Screen.GLOBAL -> R.string.mapper_screen_global
     Screen.BATTLE -> R.string.mapper_screen_battle
     Screen.CARDS -> R.string.mapper_screen_cards

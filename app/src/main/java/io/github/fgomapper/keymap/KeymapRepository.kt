@@ -1,9 +1,12 @@
 package io.github.fgomapper.keymap
 
 import android.content.Context
+import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fgomapper.mapper.Keymap
+import io.github.fgomapper.mapper.KeymapCodec
+import io.github.fgomapper.mapper.KeymapException
 import io.github.fgomapper.mapper.KeymapStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,7 +35,7 @@ enum class KeymapServer(val key: String) {
  * UI share it, so a save reaches the running key router without a restart.
  */
 @Singleton
-class KeymapRepository @Inject constructor(@ApplicationContext context: Context) {
+class KeymapRepository @Inject constructor(@ApplicationContext private val context: Context) {
     private val store = KeymapStore(File(context.filesDir, "keymaps")) {
         context.assets.open("keymaps/default.json").bufferedReader().use { it.readText() }
     }
@@ -63,6 +67,29 @@ class KeymapRepository @Inject constructor(@ApplicationContext context: Context)
         store.reset(server.key)
         flows.getValue(server).value = load(server)
         Timber.tag(TAG).d("reset %s", server.key)
+    }
+
+    /** Writes the current keymap as JSON to a Storage Access Framework document. */
+    suspend fun export(server: KeymapServer, uri: Uri) = withContext(io) {
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't open $uri")
+        out.use { it.write(KeymapCodec.encode(flows.getValue(server).value).toByteArray()) }
+        Timber.tag(TAG).d("exported %s to %s", server.key, uri)
+    }
+
+    /**
+     * Replaces the keymap with a JSON document, all or nothing: an invalid file throws
+     * [KeymapException] (its message names the JSON path) and nothing changes.
+     */
+    suspend fun import(server: KeymapServer, uri: Uri) = withContext(io) {
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("can't open $uri")
+        val keymap = try {
+            KeymapCodec.decode(input.bufferedReader().use { it.readText() })
+        } catch (e: KeymapException) {
+            Timber.tag(TAG).w("import into %s rejected: %s", server.key, e.message)
+            throw e
+        }
+        update(server) { keymap }
+        Timber.tag(TAG).d("imported %s from %s", server.key, uri)
     }
 
     private fun load(server: KeymapServer): Keymap {

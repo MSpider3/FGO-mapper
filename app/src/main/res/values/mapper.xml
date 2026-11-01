@@ -26,4 +26,47 @@
     <string name="mapper_screen_support">Support</string>
     <string name="mapper_screen_quest_menu">Quest menu</string>
     <string name="mapper_screen_other">Other</string>
+
+    <!-- App keymaps screens (ui-design §3.3) -->
+    <string name="mapper_keymaps">Keymaps</string>
+    <string name="mapper_keymaps_global">Global</string>
+    <plurals name="mapper_keymaps_keys">
+        <item quantity="one">%d key</item>
+        <item quantity="other">%d keys</item>
+    </plurals>
+    <string name="mapper_keymaps_export">Export</string>
+    <string name="mapper_keymaps_import">Import</string>
+    <string name="mapper_keymaps_reset">Reset to default</string>
+    <string name="mapper_keymaps_more">More keymap actions</string>
+    <string name="mapper_keymaps_reset_title">Reset the %1$s keymap?</string>
+    <string name="mapper_keymaps_reset_message">Every %1$s binding goes back to the default. Export first to keep a copy.</string>
+    <string name="mapper_keymaps_exported">%1$s keymap exported</string>
+    <string name="mapper_keymaps_imported">%1$s keymap imported</string>
+    <string name="mapper_keymaps_reset_done">%1$s keymap reset to default</string>
+    <string name="mapper_keymaps_failed">Failed: %1$s</string>
+    <string name="mapper_keymaps_add">Add binding</string>
+    <string name="mapper_keymaps_edit_in_game">Edit in game</string>
+    <string name="mapper_keymaps_not_installed">FGO %1$s isn\'t installed</string>
+    <string name="mapper_keymaps_empty">No keys of its own here; Global keys apply.</string>
+    <string name="mapper_keymaps_binding_menu">Binding options</string>
+    <string name="mapper_keymaps_edit">Edit</string>
+    <string name="mapper_keymaps_delete">Delete</string>
+    <string name="mapper_keymaps_save">Save</string>
+    <string name="mapper_keymaps_press_key">Press a key…</string>
+    <string name="mapper_keymaps_step">Step %1$d</string>
+    <string name="mapper_keymaps_step_hint">A ref name, or x,y</string>
+    <string name="mapper_keymaps_add_step">Add step</string>
+    <string name="mapper_type_tap">Tap</string>
+    <string name="mapper_type_swipe">Swipe</string>
+    <string name="mapper_type_sequence">Sequence</string>
+    <string name="mapper_type_named">Named</string>
+    <string name="mapper_type_back">Back</string>
+    <string name="mapper_type_mapper">Mapper</string>
+    <string name="mapper_anchor_left">Left</string>
+    <string name="mapper_anchor_center">Center</string>
+    <string name="mapper_anchor_right">Right</string>
+    <string name="mapper_action_tap">Tap (%1$d, %2$d)</string>
+    <string name="mapper_action_swipe">Swipe (%1$d, %2$d) → (%3$d, %4$d)</string>
+    <string name="mapper_action_sequence">Sequence: %1$s</string>
+    <string name="mapper_action_mapper">Mapper: %1$s</string>
 </resources>

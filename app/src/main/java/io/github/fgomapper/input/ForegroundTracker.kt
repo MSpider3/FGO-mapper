@@ -3,6 +3,7 @@ package io.github.fgomapper.input
 import android.content.Context
 import android.view.inputmethod.InputMethodManager
 import io.github.fate_grand_automata.scripts.enums.GameServer
+import io.github.fate_grand_automata.ui.main.MainActivity
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import timber.log.Timber
 
@@ -28,8 +29,11 @@ class ForegroundTracker(context: Context) {
     var server: GameServer? = null
         private set
 
-    fun onWindowStateChanged(packageName: String) {
-        if (packageName in overlayPackages) return
+    /** [className] is the window's class; only our own app's main activity is told apart by it. */
+    fun onWindowStateChanged(packageName: String, className: String? = null) {
+        // Our overlays and the consent activity sit on FGO, but the app itself replaces it: without
+        // this the gate kept eating bound keys in the app's own screens (the binding sheet's key field).
+        if (packageName in overlayPackages && className != MainActivity::class.java.name) return
         val server = GameServers.fromPackageName(packageName)
         val fgo = server != null
         if (fgo != fgoForeground) Timber.tag("FgoMapper/Foreground").i("fgo=%s", fgo)

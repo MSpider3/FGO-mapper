@@ -19,6 +19,12 @@ import io.github.fgomapper.overlay.OverlayHost
 import io.github.fgomapper.overlay.OverlayState
 import timber.log.Timber
 
+/** The keymap spelling of [event]'s key and held modifiers (lock states ignored). */
+fun chordOf(event: KeyEvent) = KeyChord(
+    KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_"),
+    event.isCtrlPressed, event.isShiftPressed, event.isAltPressed, event.isMetaPressed,
+)
+
 /**
  * Android side of the key path, owned by TapperService: builds the chord, asks [KeyRouterCore],
  * and hands consumed presses to [MapperWorker]. Also owns the in-game overlay, which needs the
@@ -87,10 +93,7 @@ class KeyRouter(private val service: AccessibilityService) {
             KeyEvent.ACTION_UP -> false
             else -> return false
         }
-        val chord = KeyChord(
-            KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_"),
-            event.isCtrlPressed, event.isShiftPressed, event.isAltPressed, event.isMetaPressed,
-        )
+        val chord = chordOf(event)
         val fgo = foreground.fgoForeground
         val imeVisible = ime.imeVisible
         val repeat = event.repeatCount > 0
@@ -103,7 +106,7 @@ class KeyRouter(private val service: AccessibilityService) {
 
     fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.let { foreground.onWindowStateChanged(it.toString()) }
+            event.packageName?.let { foreground.onWindowStateChanged(it.toString(), event.className?.toString()) }
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) refreshForeground()
         overlay.setShown(foreground.fgoForeground)

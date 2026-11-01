@@ -17,4 +17,11 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object FineTune : Route
+
+    // fgomapper: keymap editing (S5); keys are KeymapServer.key and Screen.key
+    @Serializable
+    data object Keymaps : Route
+
+    @Serializable
+    data class KeymapScreen(val server: String, val screen: String) : Route
 }

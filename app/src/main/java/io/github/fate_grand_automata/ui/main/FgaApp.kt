@@ -22,6 +22,11 @@ import io.github.fate_grand_automata.ui.more.MoreOptionsScreen
 import io.github.fate_grand_automata.ui.onboarding.OnboardingScreen
 import io.github.fate_grand_automata.ui.openLinkIntent
 import androidx.core.net.toUri
+import io.github.fgomapper.keymap.KeymapServer
+import io.github.fgomapper.mapper.Screen
+import io.github.fgomapper.ui.keymaps.KeymapScreenDetail
+import io.github.fgomapper.ui.keymaps.KeymapsScreen
+import io.github.fgomapper.ui.keymaps.editInGame
 
 // fgomapper: farming screens (battle configs, card priority, support, spam, skill maker) removed
 @Composable
@@ -85,6 +90,11 @@ fun FgaApp(
                                         backStack.add(Route.MoreOptions)
                                     }
 
+                                    // fgomapper: keymap editing
+                                    MainScreenDestinations.Keymaps -> {
+                                        backStack.add(Route.Keymaps)
+                                    }
+
                                     MainScreenDestinations.OverlaySettings -> {
                                         val intent = Intent(
                                             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -132,6 +142,22 @@ fun FgaApp(
                     entry<Route.FineTune> {
                         FineTuneScreen(
                             vm = hiltViewModel()
+                        )
+                    }
+                    // fgomapper: keymap editing (S5)
+                    entry<Route.Keymaps> {
+                        KeymapsScreen(
+                            vm = hiltViewModel(),
+                            openScreen = { server, screen -> backStack.add(Route.KeymapScreen(server.key, screen.key)) }
+                        )
+                    }
+                    entry<Route.KeymapScreen> { route ->
+                        val server = KeymapServer.entries.first { it.key == route.server }
+                        KeymapScreenDetail(
+                            vm = hiltViewModel(),
+                            server = server,
+                            screen = Screen.fromKey(route.screen)!!,
+                            editInGame = { editInGame(context, server) }
                         )
                     }
                 }
