@@ -11,6 +11,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -100,16 +101,25 @@ private fun FineTuneItem.ValueSlider(
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
     ) {
+        // fgomapper: material3 1.5 dropped the value overload that takes thumb/track (ADR-010)
+        val sliderState = remember(value) {
+            SliderState(
+                value = value.toFloat(),
+                /*
+                 * `steps` counts the positions between the ends, not the intervals, and Slider
+                 * rejects a negative count for a range narrower than two steps.
+                 */
+                steps = ((valueRange.last - valueRange.first) / step - 1).coerceAtLeast(0),
+                trackRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+            )
+        }
         Slider(
-            value = sliderValue,
-            onValueChange = { sliderValue = it },
+            state = sliderState,
+            onValueChange = {
+                sliderState.value = it
+                sliderValue = sliderState.value
+            },
             onValueChangeFinished = { onValueChange(snapToStep(sliderValue)) },
-            valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-            /*
-             * `steps` counts the positions between the ends, not the intervals, and Slider
-             * rejects a negative count for a range narrower than two steps.
-             */
-            steps = ((valueRange.last - valueRange.first) / step - 1).coerceAtLeast(0),
             colors = colors,
             interactionSource = interactionSource,
             // The default thumb is 44dp tall, which overhangs this row and crowds the card edge.

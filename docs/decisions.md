@@ -151,3 +151,21 @@ Each entry is final until a later ADR replaces it. To change a decision, add a n
 **Consequences.**
 - Two test-only dependencies; nothing ships to users.
 - `./gradlew :app:assembleDebugAndroidTest` builds the test APK; running it needs a device.
+
+## ADR-010 — material3 1.5.0-beta02 over the Compose BOM
+
+**Status:** accepted (2026-11-02)
+
+**Context.**
+- ADR-008 needs the Expressive components: `MaterialExpressiveTheme`, `MotionScheme.expressive()`, `MaterialShapes` + `Morph` (bubble), `HorizontalFloatingToolbar` and `ToggleButton` (bubble toolbar).
+- FGA's Compose BOM `2026.08.00` resolves material3 **1.4.0**, which has none of them; BOM `2026.09.00` still maps material3 to 1.4.0.
+- Google Maven on 2026-11-02: newest is `1.5.0-beta02` (2026-10-21); no stable 1.5 yet.
+
+**Decision.**
+- Pin `androidx.compose.material3:material3` to `1.5.0-beta02` in `gradle/libs.versions.toml` (`material3_version`), overriding the BOM for that one artifact. Its Gradle constraints move `material3-window-size-class` and `material3-ripple` to the same version; Compose ui/foundation stay on the BOM's 1.12.0.
+- In 1.5.0-beta02 the theme, motion scheme, floating toolbar and toggle button are stable. Only `MaterialShapes`, `Morph.toPath` and `RoundedPolygon.toShape` still need `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`, at the call site.
+- `graphics-shapes` 1.0.1 (`Morph`) comes with material3 as an `api` dependency; nothing else is added.
+
+**Consequences.**
+- A beta in the app. Move to stable 1.5.x as soon as it ships (then drop the override once the BOM maps to it).
+- Two FGA call sites needed `// fgomapper:` fixes: `FineTuneSetter` (the `Slider(value, …, thumb, track)` overload is gone, so it uses `SliderState`) and `OnboardingItems` (`ExposedDropdownMenu` is now a scope extension that needs an import).
