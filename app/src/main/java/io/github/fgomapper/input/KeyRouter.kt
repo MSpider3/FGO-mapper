@@ -7,6 +7,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import io.github.fate_grand_automata.scripts.IImageLoader
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.util.CutoutManager
 import io.github.fgomapper.mapper.KeyChord
@@ -26,6 +27,13 @@ class KeyRouter(private val service: AccessibilityService) {
     interface Deps {
         fun preferences(): IPreferences
         fun cutoutManager(): CutoutManager
+        fun images(): IImageLoader
+    }
+
+    companion object {
+        /** The live router, for the debug key hook (app/src/debug) only. Main thread. */
+        var active: KeyRouter? = null
+            private set
     }
 
     private val foreground = ForegroundTracker(service)
@@ -35,7 +43,7 @@ class KeyRouter(private val service: AccessibilityService) {
 
     init {
         val deps = EntryPointAccessors.fromApplication(service.applicationContext, Deps::class.java)
-        // TODO(S5): load filesDir/keymaps/{en,jp}.json; S1 only has the bundled default.
+        // TODO(S5): load filesDir/keymaps/{en,jp}.json; until then only the bundled default.
         val keymap = try {
             service.assets.open("keymaps/default.json").bufferedReader().use { KeymapCodec.decode(it.readText()) }
         } catch (e: Exception) {
@@ -43,8 +51,16 @@ class KeyRouter(private val service: AccessibilityService) {
             Keymap.EMPTY
         }
         core = KeyRouterCore(keymap)
-        worker = MapperWorker(keymap, GestureExecutor(service, deps.preferences(), deps.cutoutManager())) { core.paused }
+        worker = MapperWorker(
+            keymap,
+            GestureExecutor(service, deps.preferences(), deps.cutoutManager()),
+            ScreenDetector(deps.images(), deps.preferences()) { deps.cutoutManager().getCutoutAppliedRegion() },
+            service.applicationContext,
+            server = { foreground.server },
+            isPaused = { core.paused },
+        )
         refreshForeground() // FGO may already be in front when the service (re)binds
+        active = this
     }
 
     // Window-state events only fire on a change, so also read the active window's package.
@@ -80,5 +96,8 @@ class KeyRouter(private val service: AccessibilityService) {
         if (foreground.fgoForeground) ime.recheck()
     }
 
-    fun close() = worker.close()
+    fun close() {
+        if (active === this) active = null
+        worker.close()
+    }
 }

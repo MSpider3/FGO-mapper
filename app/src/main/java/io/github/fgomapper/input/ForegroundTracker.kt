@@ -2,6 +2,7 @@ package io.github.fgomapper.input
 
 import android.content.Context
 import android.view.inputmethod.InputMethodManager
+import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import timber.log.Timber
 
@@ -22,10 +23,17 @@ class ForegroundTracker(context: Context) {
     var fgoForeground = false
         private set
 
+    /** Server of the last FGO package seen in front; picks EN or JP templates. */
+    @Volatile
+    var server: GameServer? = null
+        private set
+
     fun onWindowStateChanged(packageName: String) {
         if (packageName in overlayPackages) return
-        val fgo = GameServers.fromPackageName(packageName) != null
+        val server = GameServers.fromPackageName(packageName)
+        val fgo = server != null
         if (fgo != fgoForeground) Timber.tag("FgoMapper/Foreground").i("fgo=%s", fgo)
         fgoForeground = fgo
+        if (server != null) this.server = server
     }
 }

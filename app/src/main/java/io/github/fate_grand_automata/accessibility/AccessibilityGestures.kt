@@ -159,7 +159,10 @@ class AccessibilityGestures @Inject constructor(
             }
         }
 
-        TapperService.instance?.dispatchGesture(gestureDesc, callback, null)
+        // fgomapper: a rejected (or service-less) dispatch never calls back; resume instead of hanging the key worker
+        if (TapperService.instance?.dispatchGesture(gestureDesc, callback, null) != true) {
+            it.resume(false)
+        }
     }
 
     override fun close() {}
