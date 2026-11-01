@@ -6,10 +6,10 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 
 | # | Slice | Status |
 |---|---|---|
-| S0 | Fork, trim, spikes | ⬜ |
-| S1 | Keys → global actions | ⬜ |
-| S2 | Capture pipeline + screen classifier + per-screen keymaps | ⬜ |
-| S3 | Overlay: bubble, labels, toolbar | 🟨 |
+| S0 | Fork, trim, spikes | ✅ |
+| S1 | Keys → global actions | ✅ |
+| S2 | Capture pipeline + screen classifier + per-screen keymaps | ✅ |
+| S3 | Overlay: bubble, labels, toolbar | ✅ |
 | S4 | Keyboard scrolling | 🟨 |
 | S5 | Keymap editing (overlay + app) + import/export | ⬜ |
 | S6 | Recording | ⬜ |
@@ -100,7 +100,13 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - In a tutorial battle: `1` fires skill A1, `Enter` opens cards, `1`–`5` pick cards, and `1` on the target picker picks servant A.
 - The log shows classification ≤ 30 ms.
 
-**Notes:** —
+**Notes:** ✅ 2026-11-02, on Waydroid via the debug key hook (JP tutorial account; EN covered by the instrumented test).
+- `ENTER` → `Classify: screen=battle`, `Key: ENTER → {"ref":"battle.attack"}`, cards opened. `1`/`2`/`3` on cards → `screen=cards 6–17ms`, cards picked. `1` in battle → `battle.skill.A1` at px (143, 836), skill panel opened. `1` on the target picker (3-servant party) → `screen=servant_target 5ms`, `target.servant.A` at px (542, 636), skill applied to servant A. `S` on story skipped it; `SPACE` on result advanced.
+- Timing after the split fix: hits 2–13 ms, a full miss (`other`) 19–26 ms; the first classify after capture starts is 50–100 ms (setup).
+- Instrumented `ScreenClassifierTest`: 32/32 EN images OK via `am instrument` (Gradle's connected task misreports on Waydroid, see waydroid-dev §4).
+- Capture stop path: F2 + a key at the same moment, ×4 cycles → `capture stopped` / `projection stopped`, no crash, same pid.
+- Fixed on device: FGA's `target_servant.png` is the enemy label, not the picker (new `select_target`, EN + JP); cards check now uses the Back button (selected cards hide the type art); support uses a new filter-tab template (FGA's scored 0.75).
+- Known gaps (S7): skill_confirm reads as `battle`, so `Enter` there cancels the skill; quest list reads as `other` (FGA `menu.png` outdated); dialogs, drops page and party confirm read as `other`.
 
 ## S3 — Overlay
 
@@ -114,7 +120,8 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Keycaps sit on their buttons and change when the screen changes.
 
 **Notes:**
-- Code done (2026-11-02), device check pending: `io.github.fgomapper.overlay` (`OverlayHost`, `OverlayState`, `OverlayUi`), theme in `io.github.fgomapper.ui.theme`. material3 pinned to 1.5.0-beta02 ([ADR-010](decisions.md)).
+- ✅ 2026-11-02 on Waydroid: bubble (54 px at 180 dpi) shows only with FGO in front; tap with detection off opens consent; F1 and a bubble tap toggle keycaps; battle keycaps sit on skills 1–9, Attack ⏎, enemy slots Z/X/C and the master button Q/W/E/Tab; after `ENTER` the layer switched to `screen=cards keycaps=14` within ~330 ms with 1–5 on the faces and Esc on Back; pills read Battle / Card select / Story / Support / Other.
+- Code: `io.github.fgomapper.overlay` (`OverlayHost`, `OverlayState`, `OverlayUi`), theme in `io.github.fgomapper.ui.theme`. material3 pinned to 1.5.0-beta02 ([ADR-010](decisions.md)).
 - Labels and taps share one path: `Plan.of` (`:mapper`) resolves a binding for the worker and for `Keycaps.of`, and `GestureExecutor.toScreen` converts both to px.
 - Not yet: toolbar tooltips (shortcut, Popup off an accessibility overlay untested), the errors pill (§4.5), bubble size/opacity settings (S8 settings), Edit (S5) and Record (S6) are disabled toolbar items.
 
