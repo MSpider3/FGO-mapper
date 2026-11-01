@@ -10,7 +10,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S1 | Keys → global actions | ✅ |
 | S2 | Capture pipeline + screen classifier + per-screen keymaps | ✅ |
 | S3 | Overlay: bubble, labels, toolbar | ✅ |
-| S4 | Keyboard scrolling | 🟨 |
+| S4 | Keyboard scrolling | ✅ |
 | S5 | Keymap editing (overlay + app) + import/export | 🟨 |
 | S6 | Recording | 🟨 |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
@@ -132,7 +132,9 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 **Done when:** `PgDn` and `↓` scroll the support list and the servant list without fling overshoot, and holding the key keeps scrolling.
 
 **Notes:**
-- Code done (2026-11-02), device check pending. Already there from S1/S2: `swipe8` via `GestureExecutor`, the 400 ms throttle in `KeyRouterCore`, the global PgUp/PgDn/↑/↓ swipes.
+- **Device-checked on Waydroid (JP, 2026-11-02):** on support, `PgDn` ×2 then `PgUp` ×2 returns to the top (`Key: PAGE_UP → {"ref":"support.list.swipe.reverse"} screen=support`); holding `PgDn` 3 s gives 2 swipes (~1.7 s each on Waydroid) and none after release. On the servant list (霊基一覧, `other`) `PgDn`, `↓` and `PgUp` scroll with no overshoot.
+- The reverse support swipe first started on the class-filter bar and then left of the list cards (x = 40 px); neither drags the list. It now runs FGA's path shifted (+150, +150) onto the cards.
+- Already there from S1/S2: `swipe8` via `GestureExecutor`, the 400 ms throttle in `KeyRouterCore`, the global PgUp/PgDn/↑/↓ swipes.
 - Added: the `support` bindings (`support.list.swipe` and the new `support.list.swipe.reverse`), swipe refs count as repeatable, and the worker drops a repeat unless it is idle (a swipe takes ~1 s, so held keys used to queue swipes that ran on after release). Debug hook `--ei repeat N` for holding a key.
 - The support screen now classifies on the current UI (new `support_filter.png`, screen-detection §2), so the `support` override fires there; other lists (servant select, etc.) are `other` and use the global centre swipes.
 
@@ -149,7 +151,10 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Export → reset → import restores it.
 
 **Notes:**
-- Code done (2026-11-02), device check pending. JVM tests: `KeymapStoreTest` (atomic save, corrupt-file fallback, reset, export → reset → import), `KeymapEditsTest` (section edits, anchors, moved refs and swipes), `RefResolverTest` (every listed ref resolves).
+- **Device-checked on Waydroid (JP, 2026-11-02):** bubble long-press → Edit → Add → tap → `⇧1` → drag → Done (`saved … jp.json: 47 bindings`); `⇧1` then tapped the dragged spot; after `force-stop` + service restart `loaded jp custom=true`. Long-press delete → Undo pill restores it (the pill times out after a few seconds); Cancel saves nothing. App: binding sheet saves, Export writes the JSON, Reset restores the default, Edit in game opens edit mode on FGO's current screen.
+- **Import not device-checked:** on this Waydroid image every SAF read (Documents and Downloads roots) throws a `NullPointerException` inside MediaProvider/AppOps (`checkPackage`), before our code sees a byte; `run-as` is broken on the same container. The app shows `Failed: java.lang.NullPointerException` and changes nothing. Check import on the phone at A3; the JVM test covers export → reset → import.
+- Fixed in the device check: long-pressing the bubble crashed (`ViewTreeLifecycleOwner not found`: Compose reads the owners from the toolbar window's root, a FrameLayout wrapper); the binding sheet now warns when the pressed key is already bound on that screen (saving silently replaced it).
+- JVM tests: `KeymapStoreTest` (atomic save, corrupt-file fallback, reset, export → reset → import), `KeymapEditsTest` (section edits, anchors, moved refs and swipes), `RefResolverTest` (every listed ref resolves).
 - `KeymapRepository` (Hilt singleton): `filesDir/keymaps/{en,jp}.json`, no copy of the default (reset deletes the file), a `StateFlow` per server that the key gate and worker read on every press, so a save applies without restarting the service ([input-and-keymap.md](input-and-keymap.md) §4).
 - App: Home → Keymaps (EN/JP, per-screen counts, Export ▾ Import / Reset), screen detail (bindings, Add binding, Edit in game) and the binding sheet ([ui-design.md](ui-design.md) §3.3 "Built"). Entry is a row on FGA's Home until S8's navigation.
 - Overlay edit mode on the toolbar's Edit ([ui-design.md](ui-design.md) §4.4 "Built", [input-and-keymap.md](input-and-keymap.md) §8): own keycaps drag / long-press delete, Add → tap → key, Undo, Done saves, Cancel or leaving FGO drops. Anchors are picked by screen third.
@@ -169,7 +174,9 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 - Recording + detection run together on an **Android 14+ emulator** (AVD, API 34/35) with no `SecurityException`.
 
 **Notes:**
-- Code done (2026-11-02), device check pending (Waydroid #7/#8, the API 34+ AVD run). Recipes: [waydroid-dev.md](waydroid-dev.md) §4 "Recording (S6)".
+- **Partly device-checked on Waydroid (JP, 2026-11-02):** `F9` start/stop saves `Movies/FGO Mapper/FGO_JP_….mp4`, AAC track with sound (title music, mean −22 dB), Recordings grid (thumbnails, duration, JP label), long-press → Delete removes the file. Pending: the 5-minute test (#7), stop-capture-mid-recording (#8), the API 34+ AVD run.
+- Waydroid reports `OMX.google.h264.encoder` as `isSoftwareOnly=false`, so the first run picked 1080p and dropped 232 of 396 slots; the name check now applies on every API (1280×692). Even at 720p the encoder keeps ~14–20 fps on this 4-core laptop: drops track host load (179 frames in 13 s with Gradle daemons running, 267 after stopping them). A phone's hardware encoder shouldn't hit this.
+- Recipes: [waydroid-dev.md](waydroid-dev.md) §4 "Recording (S6)".
 - Built: the encoder target and constant-frame-rate slots in `GlFanout`; `record/Recording` (AVC, async), `AudioCapture` (playback capture → AAC), `RecordingFile` (MediaStore, legacy path on 24–28); `MuxerSink` and `VideoGeometry` in `:mapper` ([capture-and-recording.md](capture-and-recording.md) §3 "Built").
 - Hooks: `F9` (`toggle_record`), the toolbar's Record toggle, the bubble's pulsing dot, and a Recordings screen reached from FGA's Home (a "Recordings" row, like Keymaps) with a Record/Stop FAB, until S8's Home. With capture off, any of them asks consent first and records on that one projection.
 - Defaults: 30 fps, 8 Mbps, 1080p, **720p when the encoder is software-only** (Waydroid: `OMX.google.h264.encoder`). No resolution/fps/bitrate settings yet (S8 settings).

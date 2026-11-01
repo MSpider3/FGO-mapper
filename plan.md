@@ -17,7 +17,7 @@ S7  Templates + bindings for every catalogued screen, EN + JP alignment
 S8  Polish, release, then delete both test accounts
 ```
 
-**Progress:** A1 ✅ 2026-10-30 (EN tutorial through Fuyuki 3 + summon, party, support, enhancement, menus; 27 screens in `docs/screen-catalog.md`). S0 ✅, S1 ✅ 2026-10-31, S2 ✅ + A2 ✅ + S3 ✅ 2026-11-02 (see roadmap). S4 🟨 (PgUp fix + servant list check), S5 in progress.
+**Progress:** A1 ✅ 2026-10-30 (EN tutorial through Fuyuki 3 + summon, party, support, enhancement, menus; 27 screens in `docs/screen-catalog.md`). S0 ✅, S1 ✅ 2026-10-31, S2 ✅ + A2 ✅ + S3 ✅ 2026-11-02 (see roadmap). S4 ✅ 2026-11-02. S5 🟨 (only import left: blocked by a Waydroid MediaProvider bug, check on the phone at A3). S6 🟨 (F9 recording with audio works; 5-minute run, stop-mid-recording and the API 34+ AVD run pending). skill_confirm screen added early (S7).
 
 **Why A1 comes before S0:** the game's 1 GB download and the tutorial take hours of wall time. Doing them first also teaches us how each screen looks before we write the classifier. **Why EN first:** the text is readable, so screens are understood faster. **JP second:** JP is ahead of NA, with newer UI, buttons and features. A2 records every JP-only difference, so the JP keymap and templates aren't just copies of EN.
 
