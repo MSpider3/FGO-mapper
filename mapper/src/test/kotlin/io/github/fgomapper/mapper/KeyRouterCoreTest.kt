@@ -79,6 +79,39 @@ class KeyRouterCoreTest {
     }
 
     @Test
+    fun `repeat truth table`() {
+        val down = KeyChord("DPAD_DOWN")
+        val enter = KeyChord("ENTER")
+        val km = Keymap(
+            mapOf(
+                Screen.GLOBAL to mapOf(space to Action.Tap(Point(0, 720))),
+                // A swipe ref is repeatable like a swipe; a tap ref isn't.
+                Screen.SUPPORT to mapOf(down to Action.Ref("support.list.swipe")),
+                Screen.BATTLE to mapOf(enter to Action.Ref("battle.attack")),
+            )
+        )
+        // chord, then (ms since the first DOWN of a repeat, expected verdict)
+        val table = listOf(
+            down to listOf(0L to ACT, 50L to CONSUME, 399L to CONSUME, 400L to ACT, 750L to CONSUME, 800L to ACT),
+            enter to listOf(0L to ACT, 400L to CONSUME, 5000L to CONSUME),
+            space to listOf(0L to ACT, 400L to CONSUME),
+        )
+        for ((chord, steps) in table) {
+            val core = KeyRouterCore(km)
+            steps.forEachIndexed { i, (t, verdict) ->
+                assertEquals(verdict, if (i == 0) core.down(chord, t) else core.repeat(chord, t), "$chord at $t")
+            }
+            assertEquals(CONSUME, core.up(chord), "$chord up")
+        }
+        // Paused mid-hold (the pause key is a different key): the rest is swallowed, nothing acts.
+        val core = KeyRouterCore(km)
+        assertEquals(ACT, core.down(down, 0))
+        core.togglePause()
+        assertEquals(CONSUME, core.repeat(down, 400))
+        assertEquals(CONSUME, core.up(down))
+    }
+
+    @Test
     fun `key names are loggable only in fgo without ime`() {
         val core = KeyRouterCore(keymap)
         assertTrue(core.mayLog(fgoForeground = true, imeVisible = false))

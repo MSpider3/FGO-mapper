@@ -46,7 +46,9 @@ class RefResolver(
         "ABCDE".map { it.toString() }.zip(CommandCard.Face.list).forEach { (n, c) -> put("cards.face.$n") { tap(attack.clickLocation(c)) } }
         abc.zip(CommandCard.NP.list).forEach { (n, c) -> put("cards.np.$n") { tap(attack.clickLocation(c)) } }
         put("cards.back") { tap(attack.backClick) }
-        put("support.list.swipe") { RefTarget.Swipe(locations.support.listSwipeStart, locations.support.listSwipeEnd) }
+        // FGA's swipe scrolls the list down; the reverse scrolls back up.
+        put(SUPPORT_SWIPE) { RefTarget.Swipe(locations.support.listSwipeStart, locations.support.listSwipeEnd) }
+        put(SUPPORT_SWIPE_REVERSE) { RefTarget.Swipe(locations.support.listSwipeEnd, locations.support.listSwipeStart) }
         // FGA's skipStory: the SKIP pill, then Yes on the confirm dialog.
         put("story.skip") { RefTarget.Taps(listOf(locations.menuStorySkipClick, locations.menuStorySkipYesClick)) }
     }
@@ -84,4 +86,12 @@ class RefResolver(
     }
 
     private fun tap(at: Location) = RefTarget.Taps(listOf(at))
+
+    companion object {
+        private const val SUPPORT_SWIPE = "support.list.swipe"
+        private const val SUPPORT_SWIPE_REVERSE = "support.list.swipe.reverse"
+
+        /** Refs that resolve to a swipe; known without a frame, so the key gate can treat them as repeatable. */
+        val swipeRefs = setOf(SUPPORT_SWIPE, SUPPORT_SWIPE_REVERSE)
+    }
 }

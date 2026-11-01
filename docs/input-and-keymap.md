@@ -39,7 +39,7 @@ fun shouldConsume(e: KeyInput, s: GateState, km: Keymap): Boolean = when {
 The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
 
 - **Only `ACTION_DOWN` is acted on.** `ACTION_UP` of a consumed key is consumed too (we track which DOWNs were consumed, by key name, since modifiers are often released first) so the game never sees a lone UP.
-- **Repeats** (`repeatCount > 0`) follow their first DOWN: if it passed, they pass; if it was consumed, they're consumed. Of those, repeatable chords (bound to a `swipe` on any screen) act at most once per 400 ms; the worker drops a repeat whose resolved action isn't a swipe. All other repeats are swallowed.
+- **Repeats** (`repeatCount > 0`) follow their first DOWN: if it passed, they pass; if it was consumed, they're consumed. Of those, repeatable chords (bound on any screen to a `swipe`, or to a swipe ref: `RefResolver.swipeRefs`, the `support.list.swipe*` pair) act at most once per 400 ms. The worker drops a repeat whose resolved action isn't a swipe, and any repeat that arrives while a press is still queued or running: one `swipe8` takes about 1 s, so without that a held key would queue swipes that keep scrolling after release. All other repeats are swallowed.
 - **IME visible:** `getWindows()` contains a window with `type == AccessibilityWindowInfo.TYPE_INPUT_METHOD`, **or** the input-focused node (`findFocus(FOCUS_INPUT)`) is editable. The second check covers Waydroid with a physical keyboard, where the soft keyboard view stays hidden while FGO's Unity input strip (an EditText) has focus ([screen-catalog.md](screen-catalog.md), name entry). Re-checked on every `TYPE_WINDOWS_CHANGED` / `TYPE_WINDOW_STATE_CHANGED` while FGO is foreground; changes log `FgoMapper/Ime: visible=… imeWindow=… editableFocus=…`.
 - **FGO foreground:** the last `TYPE_WINDOW_STATE_CHANGED` package is one of the two FGO packages. Events from `com.android.systemui`, the enabled IMEs and our own package are ignored: they open on top of FGO and nothing would flip the state back when they close.
 - **Pause:** the chord bound to `{ "mapper": "pause" }` in `global` toggles on its DOWN, in any app.
@@ -55,7 +55,7 @@ The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
 | Action | Execution |
 |---|---|
 | `tap` / `ref` | `Transformer.toScreen(loc)` → FGA `AccessibilityGestures.click` (one 50 ms stroke) |
-| `swipe` | FGA `swipe8`: 200 ms down, slow `continueStroke` segments, 400 ms hold, lift (no fling) |
+| `swipe` | FGA `swipe8`: 200 ms down, slow `continueStroke` segments over the `swipeDuration` pref (300 ms), 400 ms hold, lift (no fling); Android 7 gets FGA's single-stroke `swipe7` |
 | `taps` | each tap, then a 300 ms gap (FGA `clickWaitTime`); at most 4 taps |
 | `back` | `performGlobalAction(GLOBAL_ACTION_BACK)` |
 | `mapper` | `toggle_labels`, `toggle_record`, `pause`, `edit`, `toggle_detection`: handled in-app, no gesture |
@@ -119,7 +119,8 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | `cards.back` | `AttackScreenLocations.backClick` |
 | `master.open` | `MasterLocations.masterSkillOpenClick` |
 | `master.skill.{1,2,3}` | `MasterLocations` for `Skill.Master.{A,B,C}` (relative to the `battle_menu` match; see [screen-detection.md](screen-detection.md) section 5) |
-| `support.list.swipe` | `SupportScreenLocations.listSwipeStart` → `listSwipeEnd` (a swipe ref) |
+| `support.list.swipe` | `SupportScreenLocations.listSwipeStart` → `listSwipeEnd` (a swipe ref; the list scrolls down) |
+| `support.list.swipe.reverse` | the same swipe end → start (the list scrolls back up) |
 | `story.skip` | `Locations.menuStorySkipClick` (the SKIP pill), then `menuStorySkipYesClick` (Yes on the confirm dialog): FGA's `skipStory`, a 2-tap ref |
 
 `RefResolver` (`:mapper`) is the **only** place that reads FGA location classes for keymaps. A ref resolves to taps (one, or two for `story.skip`) or a swipe, in script space. Inside a `taps` action every step is resolved on the same frame first; if any step fails (unknown ref, or no `battle_menu` match for `master.*`), nothing runs. Refs resolve only while detection is on: with detection off the screen is `global`, which has no refs.
@@ -149,7 +150,9 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | **servant_target** | `1 2 3` | `target.servant.A..C` |
 | **story** | `S` | `story.skip` |
 | **result** | `SPACE` | tap centre (same as global; listed for label display) |
-| **support**, **quest_menu** | — | global only until S7 provides coordinates |
+| **support** | `PAGE_DOWN` `DPAD_DOWN` | `support.list.swipe` (repeatable) |
+| | `PAGE_UP` `DPAD_UP` | `support.list.swipe.reverse` (repeatable) |
+| **quest_menu** | — | global only until S7 provides coordinates |
 
 ## 7. Keycap labels
 

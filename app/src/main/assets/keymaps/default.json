@@ -53,6 +53,12 @@
     },
     "result": {
       "SPACE": { "tap": [0, 720], "anchor": "center" }
+    },
+    "support": {
+      "PAGE_DOWN": { "ref": "support.list.swipe" },
+      "DPAD_DOWN": { "ref": "support.list.swipe" },
+      "PAGE_UP": { "ref": "support.list.swipe.reverse" },
+      "DPAD_UP": { "ref": "support.list.swipe.reverse" }
     }
   }
 }

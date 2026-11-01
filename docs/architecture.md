@@ -97,6 +97,7 @@ sequenceDiagram
 - **The consume decision never waits for classification.** If the key is bound in *any* screen of the active keymap, it is consumed ([ADR-005](decisions.md)). A key bound only on other screens therefore does nothing on the current one. That's harmless in FGO, which has no keyboard text input outside the IME, and the IME case passes through.
 - **The worker is single-threaded and FIFO.**
   - Queue depth is 4; extra presses are dropped with a log line.
+  - A key repeat is dropped unless the worker is idle, so a held scroll key never queues swipes.
   - Each action waits for its gesture-completion callback before the next one runs.
 - **Stale frames.** After any gesture, the worker waits for a frame captured at or after `gestureEnd + 250 ms`, until `gestureEnd + 600 ms`, before classifying (`FreshFrameGate`, polling the ImageReader every 20 ms). This stops a fast second key press from being read against the pre-tap screen. If no fresh frame arrives in time (for example the tap changed nothing, so the VirtualDisplay produced no frame), it uses the latest frame. Frame times are `Image.timestamp`, the SurfaceTexture's `System.nanoTime`-based capture time.
 - **Detection off:** the screen is always `global`, so only global bindings apply.

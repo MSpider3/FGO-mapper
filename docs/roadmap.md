@@ -10,7 +10,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S1 | Keys → global actions | ⬜ |
 | S2 | Capture pipeline + screen classifier + per-screen keymaps | ⬜ |
 | S3 | Overlay: bubble, labels, toolbar | 🟨 |
-| S4 | Keyboard scrolling | ⬜ |
+| S4 | Keyboard scrolling | 🟨 |
 | S5 | Keymap editing (overlay + app) + import/export | ⬜ |
 | S6 | Recording | ⬜ |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | ⬜ |
@@ -124,7 +124,10 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 
 **Done when:** `PgDn` and `↓` scroll the support list and the servant list without fling overshoot, and holding the key keeps scrolling.
 
-**Notes:** —
+**Notes:**
+- Code done (2026-11-02), device check pending. Already there from S1/S2: `swipe8` via `GestureExecutor`, the 400 ms throttle in `KeyRouterCore`, the global PgUp/PgDn/↑/↓ swipes.
+- Added: the `support` bindings (`support.list.swipe` and the new `support.list.swipe.reverse`), swipe refs count as repeatable, and the worker drops a repeat unless it is idle (a swipe takes ~1 s, so held keys used to queue swipes that ran on after release). Debug hook `--ei repeat N` for holding a key.
+- The current-UI support screen still classifies as `other` (screen-detection §6 gap, S7), so there PgDn uses the global centre swipe, which also scrolls the list. The `support` override takes over once S7 re-captures `support_screen.png`.
 
 ## S5 — Keymap editing
 

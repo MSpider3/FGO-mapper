@@ -3,7 +3,6 @@ package io.github.fgomapper.input
 import android.content.Context
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fgomapper.capture.CaptureService
-import io.github.fgomapper.mapper.Action
 import io.github.fgomapper.mapper.FreshFrameGate
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.Keycaps
@@ -13,6 +12,7 @@ import io.github.fgomapper.mapper.MapperCommand
 import io.github.fgomapper.mapper.Plan
 import io.github.fgomapper.mapper.RefTarget
 import io.github.fgomapper.mapper.Screen
+import io.github.fgomapper.mapper.isSwipe
 import io.github.fgomapper.overlay.Labels
 import io.github.fgomapper.overlay.OverlayState
 import io.github.fgomapper.overlay.ShownKeycap
@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /** One consumed key press. [loggable] is the privacy verdict taken at key time. */
 class KeyPress(val chord: KeyChord, val repeat: Boolean, val loggable: Boolean)
@@ -52,6 +53,9 @@ class MapperWorker(
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val queue = Channel<KeyPress>(QUEUE_DEPTH)
 
+    /** Presses queued or running. A swipe takes ~1 s, longer than the 400 ms repeat interval. */
+    private val pending = AtomicInteger()
+
     init {
         scope.launch {
             for (press in queue) {
@@ -59,6 +63,8 @@ class MapperWorker(
                     run(press)
                 } catch (e: Exception) {
                     Timber.tag(TAG).e(e, "action failed")
+                } finally {
+                    pending.decrementAndGet()
                 }
             }
         }
@@ -79,7 +85,12 @@ class MapperWorker(
 
     /** Main thread; never blocks. */
     fun submit(press: KeyPress) {
+        // A held key repeats only into an idle worker, so swipes never pile up and keep
+        // scrolling after the key is released.
+        if (press.repeat && pending.get() > 0) return
+        pending.incrementAndGet()
         if (queue.trySend(press).isFailure) {
+            pending.decrementAndGet()
             Timber.tag(TAG).w("queue full, dropped %s", if (press.loggable) press.chord else "a key")
         }
     }
@@ -95,7 +106,8 @@ class MapperWorker(
     private fun run(press: KeyPress) {
         val (screen, detection) = classify(waitFresh = true)
         val action = keymap.resolve(screen, press.chord) ?: return
-        if (press.repeat && action !is Action.Swipe) return
+        // Repeats only scroll (input-and-keymap §2).
+        if (press.repeat && !action.isSwipe) return
         if (press.loggable) {
             Timber.tag(TAG).i("%s → %s screen=%s", press.chord, KeymapCodec.encodeAction(action), screen.key)
         }

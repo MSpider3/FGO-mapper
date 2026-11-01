@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RefResolverTest {
     private val matcher = FakeMatcher()
@@ -46,7 +47,11 @@ class RefResolverTest {
 
     @Test
     fun `support list swipe is a swipe`() {
-        assertIs<RefTarget.Swipe>(resolver().resolve("support.list.swipe"))
+        val down = assertIs<RefTarget.Swipe>(resolver().resolve("support.list.swipe"))
+        val up = assertIs<RefTarget.Swipe>(resolver().resolve("support.list.swipe.reverse"))
+        assertEquals(RefTarget.Swipe(down.to, down.from), up)
+        assertTrue(down.from.y > down.to.y, "finger moves up: the list scrolls down")
+        assertEquals(RefResolver.swipeRefs, setOf("support.list.swipe", "support.list.swipe.reverse"))
     }
 
     @Test

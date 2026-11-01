@@ -89,9 +89,12 @@ sealed interface Action {
     data class Mapper(val command: MapperCommand, override val label: String? = null) : Action
 }
 
+/** A swipe, or a ref that always resolves to one: the only actions a held key repeats (input-and-keymap §2). */
+val Action.isSwipe get() = this is Action.Swipe || (this is Action.Ref && name in RefResolver.swipeRefs)
+
 class Keymap(val screens: Map<Screen, Map<KeyChord, Action>>) {
     private val bound = screens.values.flatMapTo(HashSet()) { it.keys }
-    private val repeatable = screens.values.flatMapTo(HashSet()) { m -> m.filterValues { it is Action.Swipe }.keys }
+    private val repeatable = screens.values.flatMapTo(HashSet()) { m -> m.filterValues { it.isSwipe }.keys }
 
     /** The chord bound to `mapper: pause` in `global`; it is handled even outside FGO. */
     val pauseChord: KeyChord? =
@@ -103,7 +106,7 @@ class Keymap(val screens: Map<Screen, Map<KeyChord, Action>>) {
 
     fun isBoundAnywhere(chord: KeyChord) = chord in bound
 
-    /** Only swipes repeat while a key is held; screen isn't known at gate time, so any screen counts. */
+    /** Only swipes (or swipe refs) repeat while a key is held; screen isn't known at gate time, so any screen counts. */
     fun isRepeatable(chord: KeyChord) = chord in repeatable
 
     override fun equals(other: Any?) = other is Keymap && other.screens == screens
