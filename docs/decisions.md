@@ -134,3 +134,20 @@ Each entry is final until a later ADR replaces it. To change a decision, add a n
 **Consequences.**
 - The material3 version is pinned at S0.
 - Some components may still be experimental, so expect small API churn on upgrades.
+
+## ADR-009 — Instrumented tests use androidx.test (runner + ext.junit)
+
+**Status:** accepted (2026-11-02)
+
+**Context.**
+- The classifier must be checked on real screenshots with the real OpenCV, FGA templates and Hilt graph, which only exist on a device ([screen-detection.md](screen-detection.md) §4 step 6).
+- FGA's fork had no instrumented tests, so no runner was in the build; `testBuildType` pointed at the minified `ci` type.
+
+**Decision.**
+- Add `androidx.test:runner` and `androidx.test.ext:junit` as `androidTestImplementation` only (never in the APK).
+- `testBuildType = "debug"`, so `connectedDebugAndroidTest` runs against the debug build installed on Waydroid.
+- Only the reference screenshots a test needs are packaged (a Gradle copy task, not the whole `docs/reference-images`).
+
+**Consequences.**
+- Two test-only dependencies; nothing ships to users.
+- `./gradlew :app:assembleDebugAndroidTest` builds the test APK; running it needs a device.

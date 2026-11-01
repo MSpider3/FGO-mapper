@@ -101,6 +101,9 @@ android {
         versionCode = System.getenv("FGA_VERSION_CODE")?.toInt() ?: 1
         versionName = System.getenv("FGA_VERSION_NAME") ?: System.getenv("FGA_VERSION_CODE") ?: "0.1.0"
 
+        // fgomapper: instrumented tests (ScreenClassifierTest) run on Waydroid, ADR-009
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
         // fgomapper: Waydroid (x86_64) and phones (arm64) only; drops the 32-bit OpenCV libs
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -151,8 +154,11 @@ android {
         abortOnError = false
         disable += "MissingTranslation"
     }
-    // run tests in CI builds instad of debug
-    testBuildType = "ci"
+    // fgomapper: instrumented tests run against the debug build installed on Waydroid
+    testBuildType = "debug"
+
+    // fgomapper: ScreenClassifierTest's reference screenshots, see copyClassifierImages below
+    sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("classifierImages").get().asFile)
 
     packaging {
         jniLibs {
@@ -236,7 +242,44 @@ dependencies {
     }
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.willowtreeapps.assertk)
+
+    // fgomapper: ADR-009
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
+
+// fgomapper: packages only the reference screenshots ScreenClassifierTest needs (the whole
+// docs/reference-images folder is ~135 MB), regrouped as screens/<expected classifier id>/.
+// Screens missing here are known gaps, listed in docs/screen-detection.md §6.
+val classifierImages = mapOf(
+    "cards" to listOf("cards/01.png", "cards/03.png", "cards/05.png", "battle/battle-card-selection.png"),
+    "servant_target" to listOf("servant_target/01.png", "battle/battle-skill-target.png"),
+    "battle" to listOf(
+        "battle/01.png", "battle/03.png", "battle/06.png", "battle/battle-screen.png",
+        "battle/battle-master-skills.png", "battle_master/01.png", "battle_menu/01.png",
+    ),
+    "support" to listOf("support/01.png", "support/support-screen.png"),
+    "story" to listOf("story/01.png", "story_log/01.png", "dialog_skip/01.png"),
+    "result" to listOf("result/01.png", "battle-result/battle-result-bond.png"),
+    "quest_menu" to listOf("quest/quest-list.png"),
+    "other" to listOf(
+        "title/01.png", "loading_tips/01.png", "np_animation/01.png", "main_menu/01.png", "map/01.png",
+        "summon/01.png", "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png",
+        "my_room/01.png", "enhance_menu/01.png",
+    ),
+)
+val copyClassifierImages = tasks.register<Sync>("copyClassifierImages") {
+    into(layout.buildDirectory.dir("classifierImages/screens"))
+    classifierImages.forEach { (screen, files) ->
+        files.forEach { file ->
+            from(rootProject.file("docs/reference-images/En/$file")) {
+                into(screen)
+                rename { file.replace('/', '_') }
+            }
+        }
+    }
+}
+tasks.matching { it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(copyClassifierImages) }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
