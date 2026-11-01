@@ -19,6 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.core.content.edit
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.FakedComposeView
@@ -111,7 +114,13 @@ class OverlayHost(
             restartToolbarTimer()
             return super.dispatchTouchEvent(event)
         }
-    }.apply { addView(toolbar.view) }
+    }.apply {
+        // Compose reads the owners from the window's root view, which is this wrapper, not the ComposeView.
+        setViewTreeLifecycleOwner(toolbar)
+        setViewTreeViewModelStoreOwner(toolbar)
+        setViewTreeSavedStateRegistryOwner(toolbar)
+        addView(toolbar.view)
+    }
 
     private var shown = false
     private var toolbarOpen = false

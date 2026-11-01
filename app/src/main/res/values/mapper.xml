@@ -53,6 +53,7 @@
     <string name="mapper_keymaps_delete">Delete</string>
     <string name="mapper_keymaps_save">Save</string>
     <string name="mapper_keymaps_press_key">Press a key…</string>
+    <string name="mapper_keymaps_replaces">Already bound here: saving replaces that binding</string>
     <string name="mapper_keymaps_step">Step %1$d</string>
     <string name="mapper_keymaps_step_hint">A ref name, or x,y</string>
     <string name="mapper_keymaps_add_step">Add step</string>

@@ -140,6 +140,7 @@ fun KeymapScreenDetail(vm: KeymapsViewModel, server: KeymapServer, screen: Scree
     sheet?.let { (chord, action) ->
         BindingSheet(
             screen, chord, action,
+            taken = bindings.keys,
             onSave = { newChord, newAction ->
                 vm.save(server, screen, chord, newChord, newAction)
                 sheet = null
@@ -258,6 +259,8 @@ private fun BindingSheet(
     screen: Screen,
     initialChord: KeyChord?,
     initial: Action?,
+    /** Keys already bound on [screen]; saving one of them replaces its binding. */
+    taken: Set<KeyChord>,
     onSave: (KeyChord, Action) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -298,6 +301,13 @@ private fun BindingSheet(
                     } else {
                         KeycapBox(Keycaps.label(current, Action.Back()))
                         Text(current.toString(), style = MaterialTheme.typography.bodyLarge)
+                        if (current != initialChord && current in taken) {
+                            Text(
+                                stringResource(R.string.mapper_keymaps_replaces),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
             }
