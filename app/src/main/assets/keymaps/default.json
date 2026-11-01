@@ -55,13 +55,19 @@
       "S": { "ref": "story.skip" }
     },
     "result": {
-      "SPACE": { "tap": [0, 720], "anchor": "center" }
+      "SPACE": { "ref": "result.next" },
+      "ENTER": { "ref": "result.next" }
     },
     "support": {
+      "1": { "tap": [0, 560], "anchor": "center" },
+      "2": { "tap": [0, 960], "anchor": "center" },
       "PAGE_DOWN": { "ref": "support.list.swipe" },
       "DPAD_DOWN": { "ref": "support.list.swipe" },
       "PAGE_UP": { "ref": "support.list.swipe.reverse" },
       "DPAD_UP": { "ref": "support.list.swipe.reverse" }
+    },
+    "party": {
+      "ENTER": { "ref": "party.start" }
     }
   }
 }

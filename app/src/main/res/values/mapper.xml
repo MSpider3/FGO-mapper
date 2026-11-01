@@ -25,6 +25,7 @@
     <string name="mapper_screen_story">Story</string>
     <string name="mapper_screen_result">Result</string>
     <string name="mapper_screen_support">Support</string>
+    <string name="mapper_screen_party">Party</string>
     <string name="mapper_screen_quest_menu">Quest menu</string>
     <string name="mapper_screen_other">Other</string>
 

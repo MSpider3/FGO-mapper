@@ -45,6 +45,7 @@ enum class Screen(val key: String) {
     STORY("story"),
     RESULT("result"),
     SUPPORT("support"),
+    PARTY("party"),
     QUEST_MENU("quest_menu"),
     OTHER("other");
 

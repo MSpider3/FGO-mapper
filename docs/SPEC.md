@@ -33,7 +33,7 @@ Play Fate/Grand Order **EN and JP** comfortably with a keyboard (and mouse) on W
 
 ### 4.1 Screen-aware keymap (core)
 
-- The app recognises these FGO screens: `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `quest_menu` and `other`.
+- The app recognises these FGO screens: `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `party`, `quest_menu` and `other`.
 - Each screen has its own bindings, layered over a `global` set.
 - Bindings resolve in this order: **current screen, then `global`, then pass the key through.**
 - Design: [docs/screen-detection.md](screen-detection.md), [docs/input-and-keymap.md](input-and-keymap.md).
@@ -97,7 +97,9 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 | servant_target | `1 2 3` servant A/B/C · `Esc` cancel |
 | skill_confirm | `Enter` OK · `Esc` cancel |
 | story | `Space` advance · `S` skip |
-| result | `Space` continue |
+| result | `Space` / `Enter` continue (Next on the drops page) |
+| support | `1 2` first / second row · `PgUp/PgDn ↑↓` scroll the list |
+| party | `Enter` OK / Start Quest |
 
 ## 6. Acceptance (v1 release)
 

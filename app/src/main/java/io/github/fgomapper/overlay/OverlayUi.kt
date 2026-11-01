@@ -462,6 +462,7 @@ internal fun screenName(screen: Screen) = when (screen) {
     Screen.STORY -> R.string.mapper_screen_story
     Screen.RESULT -> R.string.mapper_screen_result
     Screen.SUPPORT -> R.string.mapper_screen_support
+    Screen.PARTY -> R.string.mapper_screen_party
     Screen.QUEST_MENU -> R.string.mapper_screen_quest_menu
     Screen.OTHER -> R.string.mapper_screen_other
 }

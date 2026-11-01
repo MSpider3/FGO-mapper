@@ -97,7 +97,7 @@ Storage: `filesDir/keymaps/en.json` and `jp.json`, owned by `KeymapRepository` (
 | Field | Rule |
 |---|---|
 | `version` | integer, currently `1`. Unknown higher versions are rejected. |
-| screen keys | `global`, `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `quest_menu`, `other`. Unknown keys are rejected. |
+| screen keys | `global`, `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `party`, `quest_menu`, `other`. Unknown keys are rejected. |
 | chord string | `[CTRL+][SHIFT+][ALT+][META+]<NAME>`, where `<NAME>` is `KeyEvent.keyCodeToString` without `KEYCODE_`. Modifiers in that order. Parse is case-insensitive; write is uppercase. |
 | action | **exactly one** of `tap`, `swipe`, `taps`, `ref`, `back`, `mapper` |
 | `tap` | `[x, y]` in script space (game area 2560×1440). `x` may be negative or above 2560 only with an `anchor`. |
@@ -124,6 +124,8 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | `cards.np.{A,B,C}` | `AttackScreenLocations` for `CommandCard.NP.*` |
 | `cards.back` | `AttackScreenLocations.backClick` |
 | `skill.ok` | `BattleScreenLocations.skillOkClick` (OK on the skill confirmation dialog) |
+| `party.start` | `Locations.menuStartQuestClick` (OK on party setup, Start Quest on party confirm) |
+| `result.next` | centre of `Locations.resultMatRewardsRegion` (Next / 次へ on the drops page) |
 | `master.open` | `MasterLocations.masterSkillOpenClick` |
 | `master.skill.{1,2,3}` | `MasterLocations` for `Skill.Master.{A,B,C}` (relative to the `battle_menu` match; see [screen-detection.md](screen-detection.md) section 5) |
 | `support.list.swipe` | `SupportScreenLocations.listSwipeStart` → `listSwipeEnd` (a swipe ref; the list scrolls down) |
@@ -157,9 +159,11 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | **servant_target** | `1 2 3` | `target.servant.A..C` |
 | **skill_confirm** | `ENTER` | `skill.ok` (`ESCAPE` = global back cancels) |
 | **story** | `S` | `story.skip` |
-| **result** | `SPACE` | tap centre (same as global; listed for label display) |
+| **result** | `SPACE` `ENTER` | `result.next`: the drops page's Next button; the bond and EXP pages advance on a tap anywhere, this spot too |
 | **support** | `PAGE_DOWN` `DPAD_DOWN` | `support.list.swipe` (repeatable) |
 | | `PAGE_UP` `DPAD_UP` | `support.list.swipe.reverse` (repeatable) |
+| | `1` `2` | tap centre x at y 560 / 960: the first and second row band. Rows don't stay aligned after a scroll, so a key picks whichever row covers its band; the keycaps show it |
+| **party** | `ENTER` | `party.start` (Start Quest spends AP like a tap would; the shop and AP-recovery dialogs stay unbound) |
 | **quest_menu** | — | global only until S7 provides coordinates |
 
 ## 7. Keycap labels

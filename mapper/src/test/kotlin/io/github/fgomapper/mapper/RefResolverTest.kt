@@ -31,6 +31,8 @@ class RefResolverTest {
         assertEquals(Location(1740, 400), r.tap("cards.np.C"))
         assertEquals(Location(2400, 1370), r.tap("cards.back"))
         assertEquals(Location(1680, 850), r.tap("skill.ok")) // +400 from centre
+        assertEquals(Location(2400, 1350), r.tap("party.start")) // (-160, -90) from bottom-right
+        assertEquals(Location(2220, 1285), r.tap("result.next")) // drops-page Next, (940, 1285) from centre
     }
 
     @Test

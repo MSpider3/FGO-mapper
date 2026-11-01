@@ -203,7 +203,7 @@ Game area during battle is 16:9 inside the 1920×1040 screen: ~1848×1040 at x�
 - Elements: member slot (x, 440); bottom bar Master Equip (176, 980), Line up (354, 980), Auto Setup (466, 980), Edit Party (576, 980), Class Affinity (688, 980); party arrows ◀ ▶ around "PARTY I" (~720 / ~1200, 30) — swipe also changes party.
 - Keys: `Enter` → OK/Start Quest; `←`/`→` → party; `1–6` → slots.
 - party_confirm appears after picking a support, before every quest. Auto-burning toggle at (1310, 976).
-- JP diff: パーティ編成 / パーティ確認, 決定 / クエスト開始, same positions. Extra JP bar buttons: ヘルプ (830, 980) on setup; 自動編成設定 (796, 980), イベントボーナス詳細確認 (896, 980) during events, ? (1096, 976) on confirm. After an edit the bar shows キャンセル (236, 980). The bond-teapot toggle is 自動使用 / 星見のティーポット (1310, 976). The first real party_confirm visit shows 2 help pages. Classifier: `other`, so `Enter` is unbound today (S7).
+- JP diff: パーティ編成 / パーティ確認, 決定 / クエスト開始, same positions. Extra JP bar buttons: ヘルプ (830, 980) on setup; 自動編成設定 (796, 980), イベントボーナス詳細確認 (896, 980) during events, ? (1096, 976) on confirm. After an edit the bar shows キャンセル (236, 980). The bond-teapot toggle is 自動使用 / 星見のティーポット (1310, 976). The first real party_confirm visit shows 2 help pages. Classifier: `party` (S7, `party_header.png`, both screens); `Enter` → `party.start`.
 - Seen in: En/party_setup/01.png, En/party_confirm/01.png, Jp/party_setup/01–02.png, Jp/party_confirm/01–02.png
 
 ### servant_select  (EN ✔  JP ✔)

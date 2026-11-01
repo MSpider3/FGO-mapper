@@ -60,6 +60,9 @@ class ScreenClassifier(
     // badge and tutorial slots can be empty, while Back is always there (one match instead of 15).
     private val cardsBackRegion = locations.attack.backClick.let { Region(it.x - 150, it.y - 60, 300, 120) }
 
+    // The header sits at x≈80–390, y≈230–270 on 16:9; the width leaves room for wide screens' inset.
+    private val partyHeaderRegion = Region(0, 160, 1000, 180)
+
     // Dimmed screens still match (TM_CCOEFF_NORMED ignores brightness), so a screen drawn over
     // another one must come first: cards and the target picker sit over the battle UI.
     private val checks: List<Pair<Screen, () -> Boolean>> = listOf(
@@ -70,9 +73,15 @@ class ScreenClassifier(
         Screen.BATTLE to { has(locations.battle.screenCheckRegion, Images.BattleScreen) },
         // The ▷ filter tab, in FGA's support check region: the same on EN and JP, 16:9 and wide.
         Screen.SUPPORT to { has(locations.support.screenCheckRegion, Images.SupportFilter) },
+        // Party setup and party confirm (before every quest) share the header and the OK / Start Quest button.
+        Screen.PARTY to { has(partyHeaderRegion, Images.PartyHeader) },
         // FGA's own similarity for this template.
         Screen.STORY to { has(locations.menuStorySkipRegion, Images.StorySkip, 0.7) },
-        Screen.RESULT to { has(locations.resultScreenRegion, Images.Result) || has(locations.resultBondRegion, Images.Bond) },
+        // FGA's result, bond and drops-page (Next button) checks.
+        Screen.RESULT to {
+            has(locations.resultScreenRegion, Images.Result) || has(locations.resultBondRegion, Images.Bond) ||
+                has(locations.resultMatRewardsRegion, Images.MatRewards)
+        },
         Screen.QUEST_MENU to { has(locations.menuScreenRegion, Images.Menu) },
     )
 

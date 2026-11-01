@@ -47,6 +47,10 @@ class RefResolver(
         abc.zip(CommandCard.NP.list).forEach { (n, c) -> put("cards.np.$n") { tap(attack.clickLocation(c)) } }
         put("cards.back") { tap(attack.backClick) }
         put("skill.ok") { tap(battle.skillOkClick) }
+        // OK on party setup, Start Quest on party confirm: the same button.
+        put("party.start") { tap(locations.menuStartQuestClick) }
+        // The drops page's Next button; the other result pages advance on a tap anywhere, this spot included.
+        put("result.next") { tap(locations.resultMatRewardsRegion.center) }
         // FGA's swipe scrolls the list down; the reverse scrolls back up. FGA's end point sits on the
         // class-filter bar and left of the list cards, and a drag that starts there doesn't move the
         // list (seen on Waydroid), so the reverse runs the same path shifted onto the cards.
@@ -110,6 +114,8 @@ class RefResolver(
             for (s in "ABC") add("cards.np.$s")
             add("cards.back")
             add("skill.ok")
+            add("party.start")
+            add("result.next")
             add("master.open")
             for (n in 1..3) add("master.skill.$n")
             add(SUPPORT_SWIPE)

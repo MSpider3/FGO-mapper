@@ -103,5 +103,8 @@ enum class Images(val path: String) {
     CardsBack("cards_back.png"),
 
     // fgomapper: ▷ filter tab left of the support class row (screen classifier); support_screen.png has the old Return button
-    SupportFilter("support_filter.png")
+    SupportFilter("support_filter.png"),
+
+    // fgomapper: "Starting Member" header of party setup / party confirm (screen classifier); English on JP too
+    PartyHeader("party_header.png")
 }
