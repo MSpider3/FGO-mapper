@@ -266,7 +266,6 @@ private fun BindingSheet(
     var listening by remember { mutableStateOf(initialChord == null) }
     var error by remember { mutableStateOf<String?>(null) }
     val keyFocus = remember { FocusRequester() }
-    LaunchedEffect(listening) { if (listening) keyFocus.requestFocus() }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -289,6 +288,9 @@ private fun BindingSheet(
                 onClick = { listening = true },
                 modifier = Modifier.fillMaxWidth().focusRequester(keyFocus).focusable(),
             ) {
+                // Here, not above the sheet: the sheet composes in its own window, and a request
+                // before the focus target is attached throws.
+                LaunchedEffect(listening) { if (listening) keyFocus.requestFocus() }
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val current = chord
                     if (listening || current == null) {
