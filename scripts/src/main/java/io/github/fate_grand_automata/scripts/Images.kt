@@ -97,5 +97,8 @@ enum class Images(val path: String) {
     CommandSpell("command_spell.png"),
     Cancel("cancel.png"),
     // fgomapper: "Select Target" title of the skill target picker (screen classifier)
-    SelectTarget("select_target.png")
+    SelectTarget("select_target.png"),
+
+    // fgomapper: Back button of the command-card screen (screen classifier); shown whatever cards are picked
+    CardsBack("cards_back.png")
 }

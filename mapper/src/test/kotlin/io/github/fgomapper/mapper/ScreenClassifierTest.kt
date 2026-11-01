@@ -3,6 +3,7 @@ package io.github.fgomapper.mapper
 import io.github.lib_automata.Region
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ScreenClassifierTest {
     private val matcher = FakeMatcher()
@@ -16,7 +17,7 @@ class ScreenClassifierTest {
 
     @Test
     fun `first hit wins, covering screens before the screen they cover`() {
-        assertEquals(Screen.CARDS, on("quick.png" to 0.9, "battle.png" to 0.95))
+        assertEquals(Screen.CARDS, on("cards_back.png" to 0.9, "battle.png" to 0.95))
         assertEquals(Screen.SERVANT_TARGET, on("select_target.png" to 0.9, "battle.png" to 0.95))
         assertEquals(Screen.BATTLE, on("battle.png" to 0.95, "menu.png" to 0.9))
         assertEquals(Screen.SUPPORT, on("support_screen.png" to 0.9))
@@ -32,6 +33,16 @@ class ScreenClassifierTest {
         assertEquals(Screen.OTHER, on("support_screen.png" to 0.82)) // FGA's 0.85 for support
         assertEquals(Screen.STORY, on("storyskip.png" to 0.72)) // and 0.7 for story skip
         assertEquals(Screen.OTHER, on("battle.png" to 0.79)) // default 0.8
+    }
+
+    @Test
+    fun `a miss stays within the match budget and reports its split`() {
+        assertEquals(Screen.OTHER, on())
+        // One match per screen, two for result (docs/screen-detection.md §3).
+        assertEquals(8, matcher.calls)
+        assertEquals(listOf("cards", "servant_target", "battle", "support", "story", "result", "quest_menu"),
+            classifier.lastSplit.split(" ").map { it.substringBefore("=") })
+        assertTrue(classifier.lastSplit.startsWith("cards=") && "ms/1 " in classifier.lastSplit)
     }
 
     @Test

@@ -14,8 +14,8 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 
 | # | Screen | Check | Notes |
 |---|---|---|---|
-| 1 | `cards` | any of `buster`/`art`/`quick` in any face-card region (`AttackScreenLocations`) | card art is distinctive; checked first because the battle UI is partly behind it |
-| 2 | `servant_target` | `select_target` (the "Select Target" title, mapper-only template) in `Region(-400, 300, 800, 200).xFromCenter()` | skill target picker. FGA's `target_servant.png` is the enemy "SERVANT" label, not this |
+| 1 | `cards` | `cards_back` (the `◀ Back` / `◀ 戻る` button, mapper-only template) in a 300×120 region around `AttackScreenLocations.backClick` | present whatever the cards show: picked cards cover their type icon with a "1st Attack" badge and tutorial slots can be empty, so the type icons are not used. One match instead of 15. Checked first because the battle UI is partly behind it |
+| 2 | `servant_target` | `select_target` (the "Select Target" title, mapper-only template) in `Region(-400, 340, 800, 90).xFromCenter()` | skill target picker. FGA's `target_servant.png` is the enemy "SERVANT" label, not this |
 | 3 | `battle` | `battle` in `BattleScreenLocations.screenCheckRegion` | FGA's `Battle.isIdle()`; Attack button visible |
 | 4 | `support` | `support_screen` in `SupportScreenLocations.screenCheckRegion`, similarity 0.85 | FGA's own threshold |
 | 5 | `story` | `storyskip` in its region | |
@@ -25,7 +25,14 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 
 **Shortcut:** the stop-at-first-hit order works for these screens. When adding a screen that can co-occur with another (for example a dialog over battle), put it **above** the screen it covers. Dimmed screens still match: `TM_CCOEFF_NORMED` ignores brightness, so the Attack button behind the target picker scores 0.96.
 
-`select_target.png` was cropped from `En/battle/battle-skill-target.png` (720p, 205×32). It's an `Images` entry (`SelectTarget`, one appended line in FGA's `Images.kt`) so FGA's `ImageLoader` and its EN fallback load it. JP needs its own copy (A2).
+Mapper-only templates, appended as `Images` entries in FGA's `Images.kt` so FGA's `ImageLoader` (JP file first, EN fallback) loads them. All are cropped from the game area scaled to 1280×720:
+
+| Template | EN source | JP source |
+|---|---|---|
+| `select_target.png` | `En/battle/battle-skill-target.png`, 205×32 | `Jp/servant_target/01.png` (対象を選択してください), 318×32 |
+| `cards_back.png` | `En/cards/01.png`, 119×42 | `Jp/cards/02.png`, 119×42 |
+
+On all reference images both score ≥ 0.92 on their screen and ≤ 0.45 elsewhere.
 
 ### Caching
 
@@ -46,7 +53,9 @@ Goal: say which FGO screen is showing, in under 30 ms, from the latest detection
 | each `matchTemplate` on a region (≤ 200×200 px) | ≤ 2 ms |
 | worst case, 7 checks | ≤ 30 ms total |
 
-S2 measures this on Waydroid and logs `FgoMapper/Classify: screen=battle 12ms`. If the budget is blown, reorder checks by frequency or shrink regions. Don't add threads.
+Each classification logs `FgoMapper/Classify: screen=battle 12ms`, and at debug level the split: `split snap=1.2ms cards=0.7ms/1 servant_target=1.1ms/1 battle=0.8ms/1` (snapshot = gray conversion + crop, then each check run with its time and match count; `cached` for an unchanged frame). The frame copy happens earlier, in the worker's `refresh()`; `CaptureFrames.takeScreenshot` never pulls a second frame.
+
+Cost is roughly the number of `matchTemplate` calls times the search area, so keep regions tight and checks to one match. A miss (`other`) runs 8 matches. The first S2 cut checked 3 card types × 5 faces for `cards`, which made a miss 22 matches and 53–58 ms on Waydroid; on desktop OpenCV the same set dropped from 47 ms to about 10 ms after the change. If the budget is blown, reorder checks by frequency or shrink regions. Don't add threads.
 
 ## 4. Adding a screen (recipe)
 
@@ -83,4 +92,4 @@ FGA computes master-skill positions **relative to the matched `battle_menu` imag
 | `skill_confirm/01`, `battle_menu/01` (the Battle MENU dialog) | `battle` | dialogs over the dimmed battle UI; skill keys there tap behind the dialog. Give `skill_confirm` its own screen when labels show it (S3) |
 | `dialog_skip/01` | `story` | the dimmed SKIP pill still matches; `S` there taps SKIP then Yes |
 | `friend-summon/*` | `quest_menu` | `menu.png` is the generic MENU button; `quest_menu` has no keys yet (S7) |
-| JP | untested | no JP reference images yet; `select_target.png` has no JP copy (A2) |
+| JP | partly tested | battle, cards, result and story checked on device. The JP templates are `select_target` and `cards_back`; JP images are not in the instrumented test list yet (A2) |

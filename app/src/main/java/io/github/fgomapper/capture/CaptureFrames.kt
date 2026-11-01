@@ -12,6 +12,7 @@ import org.opencv.imgproc.Imgproc
  * FGA's [ScreenshotService] over the GlFanout detection target, so ScreenshotManager and
  * ImageMatcher work unchanged. Same frame handling as FGA's deleted MediaProjectionScreenshotService:
  * `acquireLatestImage() == null` means "screen unchanged", and the previous frame is reused.
+ * Unlike it, pulling is [refresh]'s job, not [takeScreenshot]'s.
  * Grayscale only; nothing in the mapper matches in colour.
  */
 class CaptureFrames(private val fanout: GlFanout) : ScreenshotService {
@@ -44,8 +45,8 @@ class CaptureFrames(private val fanout: GlFanout) : ScreenshotService {
         }
     }
 
+    /** The frame from the last [refresh]: the worker pulls once, so [frameId] names what is matched. */
     override fun takeScreenshot(): Pattern = synchronized(lock) {
-        refresh()
         check(frameId > 0) { "no frame captured yet" }
         if (grayOf != frameId) {
             Imgproc.cvtColor(bufferMat, grayMat, Imgproc.COLOR_RGBA2GRAY)

@@ -14,7 +14,6 @@ import io.github.fate_grand_automata.scripts.locations.LotteryLocations
 import io.github.fate_grand_automata.scripts.locations.MasterLocations
 import io.github.fate_grand_automata.scripts.locations.ServantLevelLocations
 import io.github.fate_grand_automata.scripts.locations.SupportScreenLocations
-import io.github.fate_grand_automata.scripts.models.CommandCard
 import io.github.lib_automata.AutomataApi
 import io.github.lib_automata.ImageMatcher
 import io.github.lib_automata.Region
@@ -48,16 +47,23 @@ class ScreenClassifier(
     private var lastFrame: Long? = null
     private var last = Screen.OTHER
 
-    // Script space, centred: the title sits at y≈384 on 16:9 and wide screens alike.
-    private val selectTargetRegion = with(locations) { Region(-400, 300, 800, 200).xFromCenter() }
-    private val cardTypes = listOf(Images.Buster, Images.Arts, Images.Quick)
+    /** Per-check time and match count of the last matching [classify], e.g. `cards=0.6ms/1 servant_target=0.9ms/1`. */
+    var lastSplit = ""
+        private set
+    private var matches = 0
+
+    // Script space, centred: the title sits at y≈384 on 16:9 and wide screens alike. The height is
+    // just the title plus slack; matchTemplate cost grows with the search area.
+    private val selectTargetRegion = with(locations) { Region(-400, 340, 800, 90).xFromCenter() }
+
+    // The Back button, not the card-type icons: picked cards hide their type under a "1st Attack"
+    // badge and tutorial slots can be empty, while Back is always there (one match instead of 15).
+    private val cardsBackRegion = locations.attack.backClick.let { Region(it.x - 150, it.y - 60, 300, 120) }
 
     // Dimmed screens still match (TM_CCOEFF_NORMED ignores brightness), so a screen drawn over
     // another one must come first: cards and the target picker sit over the battle UI.
     private val checks: List<Pair<Screen, () -> Boolean>> = listOf(
-        Screen.CARDS to {
-            CommandCard.Face.list.any { face -> cardTypes.any { has(locations.attack.typeRegion(face), it) } }
-        },
+        Screen.CARDS to { has(cardsBackRegion, Images.CardsBack) },
         Screen.SERVANT_TARGET to { has(selectTargetRegion, Images.SelectTarget) },
         Screen.BATTLE to { has(locations.battle.screenCheckRegion, Images.BattleScreen) },
         // Similarities below are FGA's own for these templates.
@@ -69,12 +75,25 @@ class ScreenClassifier(
 
     /** [frameId] identifies the frame; an unchanged frame returns the previous answer without matching. */
     fun classify(frameId: Long): Screen {
-        if (frameId == lastFrame) return last
-        last = checks.firstOrNull { (_, check) -> check() }?.first ?: Screen.OTHER
+        if (frameId == lastFrame) {
+            lastSplit = "cached"
+            return last
+        }
+        val split = StringBuilder()
+        last = checks.firstOrNull { (screen, check) ->
+            matches = 0
+            val start = System.nanoTime()
+            check().also {
+                split.append("%s=%.1fms/%d ".format(screen.key, (System.nanoTime() - start) / 1e6, matches))
+            }
+        }?.first ?: Screen.OTHER
+        lastSplit = split.trimEnd().toString()
         lastFrame = frameId
         return last
     }
 
-    private fun has(region: Region, image: Images, similarity: Double? = null) =
-        matcher.exists(region, images[image], similarity = similarity)
+    private fun has(region: Region, image: Images, similarity: Double? = null): Boolean {
+        matches++
+        return matcher.exists(region, images[image], similarity = similarity)
+    }
 }

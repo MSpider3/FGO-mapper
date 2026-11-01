@@ -57,8 +57,17 @@ class ScreenDetector(
         val g = graph?.takeIf { it.frames === frames && it.window == window && it.server == server }
             ?: Graph(frames, window, server).also { graph = it }
         val start = System.nanoTime()
-        val screen = g.screenshots.useSameSnapIn { g.classifier.classify(frameId) }
-        Timber.tag("FgoMapper/Classify").i("screen=%s %dms", screen.key, (System.nanoTime() - start) / 1_000_000)
+        // FGA's useSameSnapIn, split so the snapshot (gray conversion + crop) is timed on its own.
+        g.screenshots.snapshot()
+        val snapped = System.nanoTime()
+        val screen = try {
+            g.classifier.classify(frameId)
+        } finally {
+            g.screenshots.usePreviousSnap = false
+        }
+        val end = System.nanoTime()
+        Timber.tag("FgoMapper/Classify").i("screen=%s %dms", screen.key, (end - start) / 1_000_000)
+        Timber.tag("FgoMapper/Classify").d("split snap=%.1fms %s", (snapped - start) / 1e6, g.classifier.lastSplit)
         return Detection(screen, g)
     }
 
