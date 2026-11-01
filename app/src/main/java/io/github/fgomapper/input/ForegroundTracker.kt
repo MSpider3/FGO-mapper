@@ -29,6 +29,13 @@ class ForegroundTracker(context: Context) {
     var server: GameServer? = null
         private set
 
+    companion object {
+        /** [server] for code outside the key router: names a recording started from the app. */
+        @Volatile
+        var lastServer: GameServer? = null
+            private set
+    }
+
     /** [className] is the window's class; only our own app's main activity is told apart by it. */
     fun onWindowStateChanged(packageName: String, className: String? = null) {
         // Our overlays and the consent activity sit on FGO, but the app itself replaces it: without
@@ -38,6 +45,9 @@ class ForegroundTracker(context: Context) {
         val fgo = server != null
         if (fgo != fgoForeground) Timber.tag("FgoMapper/Foreground").i("fgo=%s", fgo)
         fgoForeground = fgo
-        if (server != null) this.server = server
+        if (server != null) {
+            this.server = server
+            lastServer = server
+        }
     }
 }

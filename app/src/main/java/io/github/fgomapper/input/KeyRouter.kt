@@ -13,6 +13,7 @@ import io.github.fate_grand_automata.scripts.IImageLoader
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.util.CutoutManager
 import io.github.fate_grand_automata.util.DisplayHelper
+import io.github.fgomapper.capture.CaptureService
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.KeyRouterCore
 import io.github.fgomapper.mapper.withScreen
@@ -82,6 +83,7 @@ class KeyRouter(private val service: AccessibilityService) {
                 core.togglePause()
                 state.paused.value = core.paused
             },
+            toggleRecord = { CaptureService.toggleRecording(service, server()) },
             requestEdit = {
                 val server = server()
                 worker.snapshotForEdit(server, keymaps.keymap(server).value) { start -> main.post { overlay.beginEdit(start) } }

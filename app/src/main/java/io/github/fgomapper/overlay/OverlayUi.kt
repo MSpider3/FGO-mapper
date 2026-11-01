@@ -5,6 +5,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -116,6 +121,7 @@ fun Bubble(
     onDragEnd: () -> Unit,
 ) {
     val detection by CaptureService.running
+    val recording by CaptureService.recording
     val labels by state.labelsVisible.collectAsState()
     val paused by state.paused.collectAsState()
     val colors = MaterialTheme.colorScheme
@@ -147,9 +153,30 @@ fun Bubble(
     val shape = MorphShape(morph, progress)
     val description = stringResource(R.string.mapper_overlay_bubble)
 
+    // Recording: a 10 dp error dot, pulsing (ui-design §4.1). Only animates while recording, and
+    // is read in the draw phase only.
+    val pulse = if (recording) {
+        rememberInfiniteTransition(label = "recording").animateFloat(
+            initialValue = 1f,
+            targetValue = 0.35f,
+            animationSpec = infiniteRepeatable(tween(PULSE_MS), RepeatMode.Reverse),
+            label = "recording",
+        )
+    } else {
+        null
+    }
+
     Box(
         Modifier
             .size(48.dp)
+            // Before the alpha and the clip: the dot sits on the shape's corner at full strength.
+            .drawWithContent {
+                drawContent()
+                if (pulse != null) {
+                    val r = 5.dp.toPx()
+                    drawCircle(colors.error, r, Offset(size.width - r, r), alpha = pulse.value)
+                }
+            }
             .graphicsLayer { alpha = if (pressed || dragging) 1f else 0.55f }
             .clip(shape)
             .background(container, shape)
@@ -208,6 +235,8 @@ fun Bubble(
     }
 }
 
+private const val PULSE_MS = 700
+
 /** A [Morph] at [progress], scaled from MaterialShapes' unit square to the component. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private class MorphShape(private val morph: Morph, private val progress: Float) : Shape {
@@ -224,6 +253,7 @@ fun BubbleToolbar(
     state: OverlayState,
     onTogglePause: () -> Unit,
     onEdit: () -> Unit,
+    onRecord: () -> Unit,
     onDetection: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -231,6 +261,7 @@ fun BubbleToolbar(
     val paused by state.paused.collectAsState()
     val server by state.server.collectAsState()
     val detection by CaptureService.running
+    val recording by CaptureService.recording
 
     HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
         // shortcut: no tooltips (contentDescription only), since a tooltip is a Popup window off an
@@ -241,8 +272,8 @@ fun BubbleToolbar(
         IconButton(onClick = onEdit) {
             Icon(Icons.Filled.Edit, stringResource(R.string.mapper_overlay_edit))
         }
-        // TODO(S6): start/stop recording; the ● becomes the bubble's error badge while recording.
-        ToggleButton(checked = false, onCheckedChange = {}, enabled = false) {
+        // With capture off this asks consent first, then records.
+        ToggleButton(checked = recording, onCheckedChange = { onRecord() }) {
             Icon(Icons.Filled.FiberManualRecord, stringResource(R.string.mapper_overlay_record))
         }
         IconToggleButton(checked = paused, onCheckedChange = { onTogglePause() }) {
@@ -427,10 +458,10 @@ internal fun screenName(screen: Screen) = when (screen) {
     Screen.BATTLE -> R.string.mapper_screen_battle
     Screen.CARDS -> R.string.mapper_screen_cards
     Screen.SERVANT_TARGET -> R.string.mapper_screen_servant_target
+    Screen.SKILL_CONFIRM -> R.string.mapper_screen_skill_confirm
     Screen.STORY -> R.string.mapper_screen_story
     Screen.RESULT -> R.string.mapper_screen_result
     Screen.SUPPORT -> R.string.mapper_screen_support
     Screen.QUEST_MENU -> R.string.mapper_screen_quest_menu
     Screen.OTHER -> R.string.mapper_screen_other
 }
-    Screen.SKILL_CONFIRM -> R.string.mapper_screen_skill_confirm

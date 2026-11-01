@@ -24,4 +24,8 @@ sealed interface Route : NavKey {
 
     @Serializable
     data class KeymapScreen(val server: String, val screen: String) : Route
+
+    // fgomapper: recordings (S6)
+    @Serializable
+    data object Recordings : Route
 }

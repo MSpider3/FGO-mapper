@@ -55,6 +55,8 @@ class OverlayHost(
     private val state: OverlayState,
     private val display: DisplayHelper,
     private val togglePause: () -> Unit,
+    /** Start or stop recording (F9's action). */
+    private val toggleRecord: () -> Unit,
     /** Asks the worker for an [EditStart]; it comes back through [beginEdit]. */
     private val requestEdit: () -> Unit,
     /** Writes an edited screen section to the keymap file. */
@@ -91,6 +93,7 @@ class OverlayHost(
                 state,
                 onTogglePause = togglePause,
                 onEdit = ::startEdit,
+                onRecord = toggleRecord,
                 onDetection = { CaptureService.toggle(service) },
                 onClose = { setToolbar(false) },
             )

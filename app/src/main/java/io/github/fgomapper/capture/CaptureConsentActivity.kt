@@ -14,7 +14,8 @@ class CaptureConsentActivity : ComponentActivity() {
         if (result == null) {
             Timber.tag("FgoMapper/Capture").i("consent denied: detection off, global keys only")
         } else {
-            CaptureService.start(this, result)
+            // F9 or Record with capture off: record as soon as capture runs.
+            CaptureService.start(this, result, intent.getStringExtra(CaptureService.EXTRA_RECORD))
         }
         finish()
     }

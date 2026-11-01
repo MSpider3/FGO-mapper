@@ -79,4 +79,24 @@
     <string name="mapper_edit_cancel">Cancel</string>
     <string name="mapper_edit_tap_hint">Tap where the key should press</string>
     <string name="mapper_edit_deleted">%1$s deleted</string>
+    <!-- Recording (capture doc §3, ui-design §3.4) -->
+    <string name="mapper_record_saved">Recording saved: %1$s</string>
+    <string name="mapper_record_nothing">Recording too short, nothing saved</string>
+    <string name="mapper_record_failed">Recording failed: %1$s</string>
+    <string name="mapper_record_no_audio">Recording without game audio: %1$s</string>
+    <string name="mapper_recordings">Recordings</string>
+    <string name="mapper_recordings_empty">Press F9 in game to record</string>
+    <string name="mapper_recordings_record">Record</string>
+    <string name="mapper_recordings_stop">Stop recording</string>
+    <string name="mapper_recordings_share">Share</string>
+    <string name="mapper_recordings_delete">Delete</string>
+    <string name="mapper_recordings_select_all">Select all</string>
+    <string name="mapper_recordings_close">Close</string>
+    <plurals name="mapper_recordings_delete_title">
+        <item quantity="one">Delete %d recording?</item>
+        <item quantity="other">Delete %d recordings?</item>
+    </plurals>
+    <string name="mapper_recordings_delete_message">They\'re removed from Movies/FGO Mapper for good.</string>
+    <string name="mapper_recordings_delete_failed">Couldn\'t delete %1$d (made before a reinstall?)</string>
+    <string name="mapper_recordings_no_player">No video player installed</string>
 </resources>

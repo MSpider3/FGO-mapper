@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -219,6 +220,7 @@ sealed class MainScreenDestinations {
     object Donate : MainScreenDestinations()
     object MoreOptions : MainScreenDestinations()
     object Keymaps : MainScreenDestinations() // fgomapper: keymap editing
+    object Recordings : MainScreenDestinations() // fgomapper: recordings (S6)
     object AccessibilitySettings : MainScreenDestinations()
     object OverlaySettings : MainScreenDestinations()
 }
@@ -289,6 +291,15 @@ private fun MainScreenContent(
                             title = stringResource(R.string.mapper_keymaps),
                             icon = icon(Icons.Default.Keyboard),
                             onClick = { navigate(MainScreenDestinations.Keymaps) }
+                        )
+
+                        HorizontalDivider()
+
+                        // fgomapper: recordings (S6)
+                        Preference(
+                            title = stringResource(R.string.mapper_recordings),
+                            icon = icon(Icons.Default.VideoLibrary),
+                            onClick = { navigate(MainScreenDestinations.Recordings) }
                         )
 
                         HorizontalDivider()

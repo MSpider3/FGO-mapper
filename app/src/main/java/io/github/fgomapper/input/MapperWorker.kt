@@ -205,7 +205,7 @@ class MapperWorker(
                 MapperCommand.PAUSE -> Timber.tag(TAG).i("paused=%s", isPaused())
                 MapperCommand.TOGGLE_DETECTION -> CaptureService.toggle(context)
                 MapperCommand.TOGGLE_LABELS -> overlay.labelsVisible.update { !it }
-                MapperCommand.TOGGLE_RECORD -> Timber.tag(TAG).i("toggle_record not built yet") // TODO(S6): recorder
+                MapperCommand.TOGGLE_RECORD -> CaptureService.toggleRecording(context, KeymapServer.of(server()))
                 MapperCommand.EDIT -> onEdit()
             }
         }

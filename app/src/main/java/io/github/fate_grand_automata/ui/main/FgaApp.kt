@@ -27,6 +27,7 @@ import io.github.fgomapper.mapper.Screen
 import io.github.fgomapper.ui.keymaps.KeymapScreenDetail
 import io.github.fgomapper.ui.keymaps.KeymapsScreen
 import io.github.fgomapper.ui.keymaps.editInGame
+import io.github.fgomapper.ui.recordings.RecordingsScreen
 
 // fgomapper: farming screens (battle configs, card priority, support, spam, skill maker) removed
 @Composable
@@ -95,6 +96,11 @@ fun FgaApp(
                                         backStack.add(Route.Keymaps)
                                     }
 
+                                    // fgomapper: recordings (S6)
+                                    MainScreenDestinations.Recordings -> {
+                                        backStack.add(Route.Recordings)
+                                    }
+
                                     MainScreenDestinations.OverlaySettings -> {
                                         val intent = Intent(
                                             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -150,6 +156,10 @@ fun FgaApp(
                             vm = hiltViewModel(),
                             openScreen = { server, screen -> backStack.add(Route.KeymapScreen(server.key, screen.key)) }
                         )
+                    }
+                    // fgomapper: recordings (S6)
+                    entry<Route.Recordings> {
+                        RecordingsScreen(vm = hiltViewModel())
                     }
                     entry<Route.KeymapScreen> { route ->
                         val server = KeymapServer.entries.first { it.key == route.server }

@@ -31,9 +31,9 @@ class FullFrameRect {
         return tex
     }
 
-    /** [texMatrix] is `SurfaceTexture.getTransformMatrix`. */
-    fun draw(texture: Int, texMatrix: FloatArray, width: Int, height: Int) {
-        GLES20.glViewport(0, 0, width, height)
+    /** [texMatrix] is `SurfaceTexture.getTransformMatrix`; draws into the [width]×[height] box at [x], [y]. */
+    fun draw(texture: Int, texMatrix: FloatArray, width: Int, height: Int, x: Int = 0, y: Int = 0) {
+        GLES20.glViewport(x, y, width, height)
         GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
