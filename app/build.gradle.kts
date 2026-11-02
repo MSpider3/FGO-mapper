@@ -289,7 +289,7 @@ val classifierImages = mapOf(
         "party" to listOf("party_setup/01.png", "party_setup/02.png", "party_confirm/01.png", "party_confirm/02.png"),
         "story" to listOf("story/01.png", "dialog_skip/01.png"),
         "result" to listOf("result/01.png", "result_drops/01.png"),
-        "quest_menu" to listOf("quest_list/01.png", "quest_list/02.png"),
+        "quest_menu" to listOf("quest_list/01.png", "quest_list/02.png", "quest_list/03.png"),
         "other" to listOf(
             "title/01.png", "loading_tips/01.png", "main_menu/01.png", "map/01.png", "summon/01.png",
             "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png", "my_room/01.png",

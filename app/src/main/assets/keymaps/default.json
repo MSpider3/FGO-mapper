@@ -71,6 +71,7 @@
     },
     "quest_menu": {
       "1": { "ref": "quest.first" },
+      "2": { "ref": "quest.second" },
       "ENTER": { "ref": "quest.first" }
     }
   }

@@ -33,7 +33,8 @@ class RefResolverTest {
         assertEquals(Location(1680, 850), r.tap("skill.ok")) // +400 from centre
         assertEquals(Location(2400, 1350), r.tap("party.start")) // (-160, -90) from bottom-right
         assertEquals(Location(2220, 1285), r.tap("result.next")) // drops-page Next, (940, 1285) from centre
-        assertEquals(Location(2290, 440), r.tap("quest.first")) // -270 from the right
+        assertEquals(Location(1660, 440), r.tap("quest.first")) // -900 from the right, off the ⓘ button
+        assertEquals(Location(1660, 815), r.tap("quest.second"))
     }
 
     @Test

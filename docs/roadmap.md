@@ -208,9 +208,10 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
   - #3 ✅ `ENTER 1 2 3` 60 ms apart (debug hook `--es keys`): attack, then cards A/B/C in order on `cards`. The worker spaces queued keys ~0.7 s (gesture + stale-frame rule). `1 ENTER 4 ENTER`: skill + 決定 right; `4`/`ENTER` during the skill animation classify `other` and are dropped (a touch then is ignored too); no wrong-screen taps.
   - #5 ✅ `ScrollLock`: `paused=true`, `1` → `consumed=false`, labels hidden, bubble shows pause; again → `paused=false`.
   - #6 ✅ `PgDn` on support (オススメ list): ~1.6 rows, no overshoot.
-  - #2 partial: story quests (1–2 waves) keys-only end to end; a 3-wave Free Quest needs more story progress.
+  - #2 ✅ Free Quest 大橋 (3 waves) keys only: `2` on the quest list, `1` support, `Enter` party, 5 turns of `Enter 1 2 3`, `Enter` on results; every key logged on its own screen (attack on `battle`, faces on `cards`, Next on `result`). Afterwards the friend-request dialog reads `other`; the global `Space` (centre tap) there opens the supporter's servant details (harmless; nothing is sent).
   - #4 needs host keys (IME): the user, or a focused Waydroid window.
-- Left: #2 3-wave, #4, the EN pass, quest list `2`/scroll (needs a node with several quests), dialogs.
+- Fixed on device: FGA's `menuSelectQuestClick` opened a Free Quest's ⓘ info panel; quest taps now go mid-banner.
+- Left: #4, the EN pass, quest list scrolling, dialogs.
 
 ## S8 — Polish and release
 

@@ -127,7 +127,8 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | `skill.ok` | `BattleScreenLocations.skillOkClick` (OK on the skill confirmation dialog) |
 | `party.start` | `Locations.menuStartQuestClick` (OK on party setup, Start Quest on party confirm) |
 | `result.next` | centre of `Locations.resultMatRewardsRegion` (Next / 次へ on the drops page) |
-| `quest.first` | `Locations.menuSelectQuestClick` (the top banner of a map node's quest list) |
+| `quest.first` | (-900 from the right, 440): mid-banner of the top quest in a map node's quest list. Not FGA's `menuSelectQuestClick`, which lands on a Free Quest's ⓘ (quest info) button |
+| `quest.second` | `quest.first` + (0, 375): the second banner (rows are 375 apart on 16:9 and wide). No third: it would sit just above MENU |
 | `master.open` | `MasterLocations.masterSkillOpenClick` |
 | `master.skill.{1,2,3}` | `MasterLocations` for `Skill.Master.{A,B,C}` (relative to the `battle_menu` match; see [screen-detection.md](screen-detection.md) section 5) |
 | `support.list.swipe` | `SupportScreenLocations.listSwipeStart` → `listSwipeEnd` (a swipe ref; the list scrolls down) |
@@ -166,7 +167,7 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | | `PAGE_UP` `DPAD_UP` | `support.list.swipe.reverse` (repeatable) |
 | | `1` `2` | tap centre x at y 560 / 960: the first and second row band. Rows don't stay aligned after a scroll, so a key picks whichever row covers its band; the keycaps show it |
 | **party** | `ENTER` | `party.start` (Start Quest spends AP like a tap would; the shop and AP-recovery dialogs stay unbound) |
-| **quest_menu** | `1` `ENTER` | `quest.first`. No `2`/scroll yet: the test accounts' nodes list one quest, so the row spacing is unmeasured |
+| **quest_menu** | `1` `ENTER` / `2` | `quest.first` / `quest.second`. No list scrolling yet (no node with more than two quests seen) |
 
 ## 7. Keycap labels
 

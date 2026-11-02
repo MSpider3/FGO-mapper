@@ -144,9 +144,9 @@ Game area during battle is 16:9 inside the 1920×1040 screen: ~1848×1040 at x�
 ### quest_list  (EN ✔  JP ✔)
 - Identify: `◀ Close` top-left, quest banners down the right half with AP cost, scrollbar at x≈1760.
 - Elements: Close (180, 60); first quest banner (1320, 260); list scrolls vertically.
-- Keys: `Esc` → Close; `1`/`Enter` → first banner (`quest.first`, classified `quest_menu` by Close + the banner's `AP` label). `2…` and scrolling not bound yet (row spacing unmeasured: every node so far lists one quest).
+- Keys: `Esc` → Close; `1`/`Enter` → first banner, `2` → second (`quest.first`/`quest.second`, classified `quest_menu` by Close + the banner's `AP` label). Rows are 375 script px apart. Free Quest banners have an ⓘ (quest info) button at the right end (px 1690, row y + 276); tap mid-banner. Scrolling not bound.
 - JP diff: 閉じる; first row (1340, 260); JP campaign strip under the row ("消費AP 75%DOWN 開催期間 11日"). Fuyuki 3 is one row with 3 parts (progress chevrons).
-- Seen in: En/quest_list/01.png, Jp/quest_list/01–02.png
+- Seen in: En/quest_list/01.png, Jp/quest_list/01–03.png (03 = story quest + Free Quest 大橋)
 
 ### quest_rewards  (EN ✔  JP ✔)
 - Identify: "Quest Clear Rewards" title; "Please Tap the Screen".
