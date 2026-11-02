@@ -224,7 +224,9 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
   - Fixed: hiding the overlay right after showing it left its windows added (`remove` waited for `isAttachedToWindow`), so the next show failed with "already added".
   - Fixed: Confirm Party read `other` (`party_header` 0.66): the class-advantage arrows cover "St" on quests with an enemy class tendency. Template cropped; `En/party_confirm/02-wide.png` added.
   - Live on 20:9, keys only: `quest_menu` (Daily Quests) `1` → support, `support` `1` → Confirm Party (`party`, ⏎ keycap on Start Quest, not pressed), support `PgDn`/`PgUp` ~1.4 rows and back. `En/quest_list/02-wide.png` added. Classify 9–68 ms (Waydroid 13–30).
-  - Quest list scrolling added: `PgUp/PgDn ↑↓` on `quest_menu` swipe the banner column; the global swipes ran over the servant art and didn't move the list.
+  - Scrolling: the global `PgUp/PgDn ↑↓` ran through the centre, over the servant art, and didn't move the right-hand menus (home banners, Chaldea Gate, quest lists, Formation, Enhancement, Shop, My Room). They now swipe at `x` −1250 from the right: those lists, the servant grid and the Present Box list (not its Receive buttons, which sit at −900 on 20:9; "No. Selected" stayed 0/99 after a drag over a checkbox) all scroll ~1.5 rows on the phone.
+  - `party`: `← →` tap the side arrows (previous / next party), checked by tap on 20:9.
+  - EN menus toured, look only: home, Chaldea Gate, Daily Quests, support, Confirm Party, Formation, Party Setup, Spirit Origin List, Support Setup, Enhancement, Servant Enhance, Summon (no summon), Shop (no purchase), Friends, event map + event quest list (`quest_menu`), Present Box (nothing received), My Room. New `-wide` reference images for each (not the friend list: other players' names). Offline template scores on them match the live classes; `storyskip` ≤ 0.58 inside its region.
 - Left: #4 (IME, needs host keys: the user or a focused Waydroid window), dialogs (help pages, follow/friend request), instrumented run with the new header template on Waydroid (the phone refuses the test APK install).
 
 ## S8 — Polish and release

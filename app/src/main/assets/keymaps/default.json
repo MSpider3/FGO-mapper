@@ -4,10 +4,10 @@
     "global": {
       "SPACE": { "tap": [0, 720], "anchor": "center" },
       "ESCAPE": { "back": true },
-      "PAGE_UP": { "swipe": [[0, 370], [0, 1070]], "anchor": "center" },
-      "PAGE_DOWN": { "swipe": [[0, 1070], [0, 370]], "anchor": "center" },
-      "DPAD_UP": { "swipe": [[0, 595], [0, 845]], "anchor": "center" },
-      "DPAD_DOWN": { "swipe": [[0, 845], [0, 595]], "anchor": "center" },
+      "PAGE_UP": { "swipe": [[-1250, 370], [-1250, 1070]], "anchor": "right" },
+      "PAGE_DOWN": { "swipe": [[-1250, 1070], [-1250, 370]], "anchor": "right" },
+      "DPAD_UP": { "swipe": [[-1250, 595], [-1250, 845]], "anchor": "right" },
+      "DPAD_DOWN": { "swipe": [[-1250, 845], [-1250, 595]], "anchor": "right" },
       "F1": { "mapper": "toggle_labels" },
       "F9": { "mapper": "toggle_record" },
       "SCROLL_LOCK": { "mapper": "pause" },
@@ -67,16 +67,14 @@
       "DPAD_UP": { "ref": "support.list.swipe.reverse" }
     },
     "party": {
-      "ENTER": { "ref": "party.start" }
+      "ENTER": { "ref": "party.start" },
+      "DPAD_LEFT": { "tap": [-1230, 720], "anchor": "center" },
+      "DPAD_RIGHT": { "tap": [1230, 720], "anchor": "center" }
     },
     "quest_menu": {
       "1": { "ref": "quest.first" },
       "2": { "ref": "quest.second" },
-      "ENTER": { "ref": "quest.first" },
-      "PAGE_DOWN": { "swipe": [[-900, 1070], [-900, 370]], "anchor": "right" },
-      "PAGE_UP": { "swipe": [[-900, 370], [-900, 1070]], "anchor": "right" },
-      "DPAD_DOWN": { "swipe": [[-900, 845], [-900, 595]], "anchor": "right" },
-      "DPAD_UP": { "swipe": [[-900, 595], [-900, 845]], "anchor": "right" }
+      "ENTER": { "ref": "quest.first" }
     }
   }
 }

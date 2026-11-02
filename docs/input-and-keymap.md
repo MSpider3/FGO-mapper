@@ -143,8 +143,8 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 |---|---|---|
 | **global** | `SPACE` | tap game-area centre (advance text, "tap to continue"): `[0, 720]` with `anchor: center`, so it stays centred on wide screens |
 | | `ESCAPE` | back |
-| | `PAGE_UP` / `PAGE_DOWN` | swipe ±700 px through centre (repeatable) |
-| | `DPAD_UP` / `DPAD_DOWN` | swipe ±250 px (repeatable) |
+| | `PAGE_UP` / `PAGE_DOWN` | swipe ±700 px at `x` −1250 from the right (`anchor: right`, repeatable). Not through the centre: most FGO menus (Chaldea Gate, Formation, Enhancement, Shop, the home banners, quest lists) list on the right with art in the centre, and a centre swipe didn't move them (A3, 20:9 phone). Not −900 either: on 20:9 that is the Present Box's Receive All / Receive Non-Cards column; −1250 is on the present list on 16:9 and 20:9. Full-width lists (servant grid, friends) reach it too. With the main menu bar open `PgDn` starts on an icon's edge (the old centre swipe did too); a 700 px drag that ends elsewhere isn't a tap |
+| | `DPAD_UP` / `DPAD_DOWN` | swipe ±250 px, same column (repeatable) |
 | | `F1` | toggle labels |
 | | `F9` | toggle recording |
 | | `SCROLL_LOCK` | pause/resume mapper |
@@ -167,8 +167,8 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | | `PAGE_UP` `DPAD_UP` | `support.list.swipe.reverse` (repeatable) |
 | | `1` `2` | tap centre x at y 560 / 960: the first and second row band. Rows don't stay aligned after a scroll, so a key picks whichever row covers its band; the keycaps show it |
 | **party** | `ENTER` | `party.start` (Start Quest spends AP like a tap would; the shop and AP-recovery dialogs stay unbound) |
+| | `DPAD_LEFT` / `DPAD_RIGHT` | previous / next party: the side arrows, ±1230 from the centre (`anchor: center`; on 16:9 and 20:9 alike) |
 | **quest_menu** | `1` `ENTER` / `2` | `quest.first` / `quest.second` |
-| | `PAGE_UP` `PAGE_DOWN` / `DPAD_UP` `DPAD_DOWN` | the global swipes moved onto the banner column (`x` −900 from the right, `anchor: right`): the global ones run through the centre, which on Chaldea Gate lists is the servant art, and the list doesn't move (seen on a 20:9 phone) |
 
 ## 7. Keycap labels
 

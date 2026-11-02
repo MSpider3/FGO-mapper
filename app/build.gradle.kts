@@ -262,16 +262,19 @@ val classifierImages = mapOf(
             "battle/battle-master-skills.png", "battle_master/01.png", "battle_menu/01.png",
         ),
         "support" to listOf("support/01.png", "support/02.png", "support/03.png", "support/support-screen.png"),
-        "party" to listOf("party_setup/01.png", "party_confirm/01.png", "party_confirm/02-wide.png"),
+        "party" to listOf("party_setup/01.png", "party_setup/02-wide.png", "party_confirm/01.png", "party_confirm/02-wide.png"),
         "story" to listOf("story/01.png", "story_log/01.png", "dialog_skip/01.png"),
         "result" to listOf(
             "result/01.png", "battle-result/battle-result-bond.png", "result_drops/01.png", "battle-result/battle-result-drops.png",
         ),
-        "quest_menu" to listOf("quest/quest-list.png", "quest_list/01.png", "quest_list/02-wide.png"),
+        "quest_menu" to listOf("quest/quest-list.png", "quest_list/01.png", "quest_list/02-wide.png", "quest_list/03-wide.png"),
         "other" to listOf(
             "title/01.png", "loading_tips/01.png", "np_animation/01.png", "main_menu/01.png", "map/01.png",
             "summon/01.png", "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png",
             "my_room/01.png", "enhance_menu/01.png",
+            // A3, 20:9 phone
+            "present_box/01-wide.png", "servant_list/01-wide.png", "event_map/01-wide.png", "support_setup/01-wide.png",
+            "shop/01-wide.png", "terminal/02-wide.png",
         ),
     ),
     "Jp" to mapOf(
