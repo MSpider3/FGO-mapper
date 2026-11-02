@@ -211,7 +211,14 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
   - #2 ✅ Free Quest 大橋 (3 waves) keys only: `2` on the quest list, `1` support, `Enter` party, 5 turns of `Enter 1 2 3`, `Enter` on results; every key logged on its own screen (attack on `battle`, faces on `cards`, Next on `result`). Afterwards the friend-request dialog reads `other`; the global `Space` (centre tap) there opens the supporter's servant details (harmless; nothing is sent).
   - #4 needs host keys (IME): the user, or a focused Waydroid window.
 - Fixed on device: FGA's `menuSelectQuestClick` opened a Free Quest's ⓘ info panel; quest taps now go mid-banner.
-- Left: #4, the EN pass, quest list scrolling, dialogs.
+- Manual test plan, EN (Waydroid, guest account, Fuyuki sect. 3–7):
+  - #1 ✅ labels on battle, cards, skill target, skill confirm, story, result, support, party, quest list; pill right on each.
+  - #2 ✅ a 3-wave story quest (BATTLE 3/3) keys only; six more 1–2-wave quests too. Every key on its own screen (`quest.first` on `quest_menu`, `party.start` on `party`, attack on `battle`, faces on `cards`, `result.next` on `result`, `story.skip` on `story`).
+  - #3 ✅ `ENTER 1 2 3` at 60 ms: attack, then cards A/B/C in order.
+  - #5 ✅ pause: `ENTER` → `consumed=false`; again → `paused=false`.
+  - #6 ✅ `PgDn` on support (Suggested tab selected): ~1.6 rows; that list classifies `support`.
+  - First-visit help pages (party setup, Stargazer's Teapot, Recommended Support) read `other`; closed by hand (✕ at px 1832, 46). Unbound by design for now.
+- Left: #4 (IME, needs host keys: the user or a focused Waydroid window), quest list scrolling, dialogs (help pages, follow/friend request).
 
 ## S8 — Polish and release
 
