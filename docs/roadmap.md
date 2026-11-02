@@ -11,7 +11,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S2 | Capture pipeline + screen classifier + per-screen keymaps | ✅ |
 | S3 | Overlay: bubble, labels, toolbar | ✅ |
 | S4 | Keyboard scrolling | ✅ |
-| S5 | Keymap editing (overlay + app) + import/export | 🟨 |
+| S5 | Keymap editing (overlay + app) + import/export | ✅ |
 | S6 | Recording | ✅ |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | 🟨 |
 | S8 | App UI polish, setup flow, release build | ⬜ |
@@ -225,7 +225,11 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
   - Fixed: Confirm Party read `other` (`party_header` 0.66): the class-advantage arrows cover "St" on quests with an enemy class tendency. Template cropped; `En/party_confirm/02-wide.png` added.
   - Live on 20:9, keys only: `quest_menu` (Daily Quests) `1` → support, `support` `1` → Confirm Party (`party`, ⏎ keycap on Start Quest, not pressed), support `PgDn`/`PgUp` ~1.4 rows and back. `En/quest_list/02-wide.png` added. Classify 9–68 ms (Waydroid 13–30).
   - Scrolling: the global `PgUp/PgDn ↑↓` ran through the centre, over the servant art, and didn't move the right-hand menus (home banners, Chaldea Gate, quest lists, Formation, Enhancement, Shop, My Room). They now swipe at `x` −1250 from the right: those lists, the servant grid and the Present Box list (not its Receive buttons, which sit at −900 on 20:9; "No. Selected" stayed 0/99 after a drag over a checkbox) all scroll ~1.5 rows on the phone.
-  - `party`: `← →` tap the side arrows (previous / next party), checked by tap on 20:9.
+  - `party`: `← →` tap the side arrows (previous / next party): JP Confirm Party VIII → IX → VIII by key.
+  - Global `← →` swipe sideways (400 px at `y` 1000): pan event maps; diagonal = `↑` then `←` (JP 盈月剣風帖 map, by key).
+  - `PgUp/PgDn` run between `y` 240 and 940: from 1070 the press began on the Summon page's 1x summon button (not pressed on the real account; a 700 px drag isn't a tap, but no key should start on a spend button).
+  - JP menus toured, look only (Lv 189 account): home, Chaldea Gate, Daily Quests (`quest_menu`, `PgDn`), support (`support`, 16 ms), Confirm Party (`party`), Formation (extra JP rows scroll), Party Setup (`party`), servant list (`PgDn`), Enhancement, Shop (no purchase), Present Box (nothing received, 0/99 selected after scrolling), Summon (no summon), event map + quest list (`quest_menu`), `Esc` closes the quest list. New `Jp/*-wide.png` references (not the support list: other players' names); offline scores match the live classes.
+  - Not checked: the first key after FGO returns to the front was sometimes dropped (twice, `PgDn`); battles on the real account (none approved).
   - EN menus toured, look only: home, Chaldea Gate, Daily Quests, support, Confirm Party, Formation, Party Setup, Spirit Origin List, Support Setup, Enhancement, Servant Enhance, Summon (no summon), Shop (no purchase), Friends, event map + event quest list (`quest_menu`), Present Box (nothing received), My Room. New `-wide` reference images for each (not the friend list: other players' names). Offline template scores on them match the live classes; `storyskip` ≤ 0.58 inside its region.
 - Left: #4 (IME, needs host keys: the user or a focused Waydroid window), dialogs (help pages, follow/friend request), instrumented run with the new header template on Waydroid (the phone refuses the test APK install).
 

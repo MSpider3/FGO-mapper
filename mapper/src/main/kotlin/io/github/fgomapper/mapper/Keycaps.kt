@@ -26,7 +26,7 @@ object Keycaps {
 
     private val names = mapOf(
         "SPACE" to "␣", "ENTER" to "⏎", "ESCAPE" to "Esc", "TAB" to "Tab",
-        "PAGE_UP" to "PgUp", "PAGE_DOWN" to "PgDn", "DPAD_UP" to "↑", "DPAD_DOWN" to "↓",
+        "PAGE_UP" to "PgUp", "PAGE_DOWN" to "PgDn", "DPAD_UP" to "↑", "DPAD_DOWN" to "↓", "DPAD_LEFT" to "←", "DPAD_RIGHT" to "→",
     )
 
     /** docs/input-and-keymap.md §7: the binding's `label`, else a short form of the chord. */

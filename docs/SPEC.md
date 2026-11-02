@@ -91,7 +91,7 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 
 | Screen | Keys |
 |---|---|
-| global | `Space` tap centre · `Esc` back · `PgUp/PgDn ↑↓` scroll · `F1` labels · `F9` record · `ScrollLock` pause |
+| global | `Space` tap centre · `Esc` back · `PgUp/PgDn ↑↓` scroll · `← →` pan sideways (maps) · `F1` labels · `F9` record · `ScrollLock` pause |
 | battle | `1 2 3` / `4 5 6` / `7 8 9` skills of servants A/B/C · `Enter` Attack · `Z X C` enemy target · `Q W E` master skills |
 | cards | `1–5` face cards · `6 7 8` NP A/B/C · `Esc` back |
 | servant_target | `1 2 3` servant A/B/C · `Esc` cancel |

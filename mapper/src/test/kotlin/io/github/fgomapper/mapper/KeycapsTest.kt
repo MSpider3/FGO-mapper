@@ -59,6 +59,7 @@ class KeycapsTest {
     fun `labels follow the chord unless the binding names one`() {
         assertEquals("⌃⇧PgUp", Keycaps.label(KeyChord("PAGE_UP", ctrl = true, shift = true), Action.Back()))
         assertEquals("F1", Keycaps.label(KeyChord("F1"), Action.Back()))
+        assertEquals("←", Keycaps.label(KeyChord("DPAD_LEFT"), Action.Back()))
         assertEquals("Go", Keycaps.label(KeyChord("1"), Action.Back("Go")))
     }
 

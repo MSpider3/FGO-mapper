@@ -143,8 +143,9 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 |---|---|---|
 | **global** | `SPACE` | tap game-area centre (advance text, "tap to continue"): `[0, 720]` with `anchor: center`, so it stays centred on wide screens |
 | | `ESCAPE` | back |
-| | `PAGE_UP` / `PAGE_DOWN` | swipe ±700 px at `x` −1250 from the right (`anchor: right`, repeatable). Not through the centre: most FGO menus (Chaldea Gate, Formation, Enhancement, Shop, the home banners, quest lists) list on the right with art in the centre, and a centre swipe didn't move them (A3, 20:9 phone). Not −900 either: on 20:9 that is the Present Box's Receive All / Receive Non-Cards column; −1250 is on the present list on 16:9 and 20:9. Full-width lists (servant grid, friends) reach it too. With the main menu bar open `PgDn` starts on an icon's edge (the old centre swipe did too); a 700 px drag that ends elsewhere isn't a tap |
+| | `PAGE_UP` / `PAGE_DOWN` | swipe ±700 px between `y` 240 and 940 at `x` −1250 from the right (`anchor: right`, repeatable). `y` 940, not 1070: the Summon page's 1x / 10x buttons start at `y` ≈ 992 in that column, and a press should never begin on a spend button (a drag that ends 700 px away isn't a tap, but nobody needs that tested on a real account). Not through the centre: most FGO menus (Chaldea Gate, Formation, Enhancement, Shop, the home banners, quest lists) list on the right with art in the centre, and a centre swipe didn't move them (A3, 20:9 phone). Not −900 either: on 20:9 that is the Present Box's Receive All / Receive Non-Cards column; −1250 is on the present list on 16:9 and 20:9. Full-width lists (servant grid, friends) reach it too. With the main menu bar open `PgDn` starts on an icon's edge (the old centre swipe did too); a 700 px drag that ends elsewhere isn't a tap |
 | | `DPAD_UP` / `DPAD_DOWN` | swipe ±250 px, same column (repeatable) |
+| | `DPAD_LEFT` / `DPAD_RIGHT` | swipe ∓400 px sideways through the centre at `y` 1000 (below the `Space` keycap; repeatable): pans event and story maps. Diagonal is `↑` then `←` (one press, one action). `party` overrides them with its arrows |
 | | `F1` | toggle labels |
 | | `F9` | toggle recording |
 | | `SCROLL_LOCK` | pause/resume mapper |
@@ -172,7 +173,7 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 
 ## 7. Keycap labels
 
-The default label comes from the chord: `SPACE→␣`, `ENTER→⏎`, `ESCAPE→Esc`, `TAB→Tab`, `PAGE_UP→PgUp`, `PAGE_DOWN→PgDn`, `DPAD_UP→↑`, `DPAD_DOWN→↓`, `F1→F1`. Digits and letters show as themselves. Modifiers are prefixed in chord order as `⌃`, `⇧`, `⌥` and `⌘` (Meta). A `label` field overrides it. `Keycaps.label` (`:mapper`) implements this.
+The default label comes from the chord: `SPACE→␣`, `ENTER→⏎`, `ESCAPE→Esc`, `TAB→Tab`, `PAGE_UP→PgUp`, `PAGE_DOWN→PgDn`, `DPAD_UP→↑`, `DPAD_DOWN→↓`, `DPAD_LEFT→←`, `DPAD_RIGHT→→`, `F1→F1`. Digits and letters show as themselves. Modifiers are prefixed in chord order as `⌃`, `⇧`, `⌥` and `⌘` (Meta). A `label` field overrides it. `Keycaps.label` (`:mapper`) implements this.
 
 ## 8. Edit mode → file
 
