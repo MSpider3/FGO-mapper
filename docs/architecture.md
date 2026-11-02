@@ -165,7 +165,7 @@ UI and overlays observe `StateFlow`s and never poll services.
 | `<queries>` for both FGO packages | detect installed servers, launch buttons |
 | **Not used:** `SYSTEM_ALERT_WINDOW`, root, Shizuku | [ADR-003](decisions.md), [ADR-002](decisions.md) |
 
-The service receives window events from **all** apps: FGA's `packageNames` filter in `onServiceConnected` is removed, because the mapper must see another app come forward to stop consuming keys. From those events it reads only the package name (`ForegroundTracker`); window content is read only while FGO is foreground, and only the window types and the focused node's `isEditable` flag (`ImeWatcher`), never text. Keys can't be limited by package, so the gate in `onKeyEvent` checks the foreground package itself.
+The service receives window events from **all** apps: FGA's `packageNames` filter in `onServiceConnected` is removed, because the mapper must see another app come forward to stop consuming keys. From those events and the window list it reads only package names (`ForegroundTracker`: the top application window's root node package); window content is read only while FGO is foreground, and only the window types and the focused node's `isEditable` flag (`ImeWatcher`), never text. Keys can't be limited by package, so the gate in `onKeyEvent` checks the foreground package itself.
 
 ## 8. Android version matrix
 

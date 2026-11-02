@@ -72,7 +72,11 @@
     "quest_menu": {
       "1": { "ref": "quest.first" },
       "2": { "ref": "quest.second" },
-      "ENTER": { "ref": "quest.first" }
+      "ENTER": { "ref": "quest.first" },
+      "PAGE_DOWN": { "swipe": [[-900, 1070], [-900, 370]], "anchor": "right" },
+      "PAGE_UP": { "swipe": [[-900, 370], [-900, 1070]], "anchor": "right" },
+      "DPAD_DOWN": { "swipe": [[-900, 845], [-900, 595]], "anchor": "right" },
+      "DPAD_UP": { "swipe": [[-900, 595], [-900, 845]], "anchor": "right" }
     }
   }
 }

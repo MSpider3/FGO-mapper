@@ -152,7 +152,8 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 
 **Notes:**
 - **Device-checked on Waydroid (JP, 2026-11-02):** bubble long-press → Edit → Add → tap → `⇧1` → drag → Done (`saved … jp.json: 47 bindings`); `⇧1` then tapped the dragged spot; after `force-stop` + service restart `loaded jp custom=true`. Long-press delete → Undo pill restores it (the pill times out after a few seconds); Cancel saves nothing. App: binding sheet saves, Export writes the JSON, Reset restores the default, Edit in game opens edit mode on FGO's current screen.
-- **Import not device-checked:** on this Waydroid image every SAF read (Documents and Downloads roots) throws a `NullPointerException` inside MediaProvider/AppOps (`checkPackage`), before our code sees a byte; `run-as` is broken on the same container. The app shows `Failed: java.lang.NullPointerException` and changes nothing. Check import on the phone at A3; the JVM test covers export → reset → import.
+- **Import device-checked on a phone (A3, 2026-11-03, Redmi Note 12 Pro, Android 14):** EN `Other` + `K → Back` in the app, Export (`fgo-mapper-en.json`, 6 KB) → Reset (Other 0 keys) → Import ("EN keymap imported", Other 1 key, `K → Back`), still there after `force-stop`. Then reset to the default.
+- **Import not device-checked on Waydroid:** on this Waydroid image every SAF read (Documents and Downloads roots) throws a `NullPointerException` inside MediaProvider/AppOps (`checkPackage`), before our code sees a byte; `run-as` is broken on the same container. The app shows `Failed: java.lang.NullPointerException` and changes nothing. Check import on the phone at A3; the JVM test covers export → reset → import.
 - Fixed in the device check: long-pressing the bubble crashed (`ViewTreeLifecycleOwner not found`: Compose reads the owners from the toolbar window's root, a FrameLayout wrapper); the binding sheet now warns when the pressed key is already bound on that screen (saving silently replaced it).
 - JVM tests: `KeymapStoreTest` (atomic save, corrupt-file fallback, reset, export → reset → import), `KeymapEditsTest` (section edits, anchors, moved refs and swipes), `RefResolverTest` (every listed ref resolves).
 - `KeymapRepository` (Hilt singleton): `filesDir/keymaps/{en,jp}.json`, no copy of the default (reset deletes the file), a `StateFlow` per server that the key gate and worker read on every press, so a save applies without restarting the service ([input-and-keymap.md](input-and-keymap.md) §4).
@@ -218,7 +219,13 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
   - #5 ✅ pause: `ENTER` → `consumed=false`; again → `paused=false`.
   - #6 ✅ `PgDn` on support (Suggested tab selected): ~1.6 rows; that list classifies `support`.
   - First-visit help pages (party setup, Stargazer's Teapot, Recommended Support) read `other`; closed by hand (✕ at px 1832, 46). Unbound by design for now.
-- Left: #4 (IME, needs host keys: the user or a focused Waydroid window), quest list scrolling, dialogs (help pages, follow/friend request).
+- A3 on the user's phone (Redmi Note 12 Pro, Android 14, 2400x1080 = 20:9, EN real account, look only):
+  - Fixed: the mapper turned itself off a moment after FGO opened: Xiaomi's game toolbar and floating Notes send window-state events, and the last event's package decided "FGO in front". Now the top application window decides ([input-and-keymap.md](input-and-keymap.md) §2).
+  - Fixed: hiding the overlay right after showing it left its windows added (`remove` waited for `isAttachedToWindow`), so the next show failed with "already added".
+  - Fixed: Confirm Party read `other` (`party_header` 0.66): the class-advantage arrows cover "St" on quests with an enemy class tendency. Template cropped; `En/party_confirm/02-wide.png` added.
+  - Live on 20:9, keys only: `quest_menu` (Daily Quests) `1` → support, `support` `1` → Confirm Party (`party`, ⏎ keycap on Start Quest, not pressed), support `PgDn`/`PgUp` ~1.4 rows and back. `En/quest_list/02-wide.png` added. Classify 9–68 ms (Waydroid 13–30).
+  - Quest list scrolling added: `PgUp/PgDn ↑↓` on `quest_menu` swipe the banner column; the global swipes ran over the servant art and didn't move the list.
+- Left: #4 (IME, needs host keys: the user or a focused Waydroid window), dialogs (help pages, follow/friend request), instrumented run with the new header template on Waydroid (the phone refuses the test APK install).
 
 ## S8 — Polish and release
 

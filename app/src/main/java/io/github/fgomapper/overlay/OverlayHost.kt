@@ -302,11 +302,13 @@ class OverlayHost(
     }
 
     private fun remove(view: View) {
-        if (view.isAttachedToWindow) runCatching { windows.removeView(view) }.onFailure { Timber.tag(TAG).w(it, "can't remove an overlay window") }
+        // parent, not isAttachedToWindow: addView sets it at once, attaching waits for the first
+        // traversal, and a hide in between left the window added ("already added" on the next show).
+        if (view.parent != null) runCatching { windows.removeView(view) }.onFailure { Timber.tag(TAG).w(it, "can't remove an overlay window") }
     }
 
     private fun update(view: View, params: LayoutParams) {
-        if (view.isAttachedToWindow) windows.updateViewLayout(view, params)
+        if (view.parent != null) windows.updateViewLayout(view, params)
     }
 
     private fun params(size: Int, extraFlags: Int) = LayoutParams().apply {

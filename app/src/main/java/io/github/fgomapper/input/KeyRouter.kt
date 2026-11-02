@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -101,8 +102,17 @@ class KeyRouter(private val service: AccessibilityService) {
 
     private fun keymap() = keymaps.keymap(server()).value
 
-    // Window-state events only fire on a change, so also read the active window's package.
-    private fun refreshForeground() {
+    // The top app window decides, not the last event's package: OEM floating windows (Xiaomi's game
+    // toolbar, Notes' assistant) send window-state events while FGO stays in front. Overlays, the IME
+    // and the shade aren't TYPE_APPLICATION windows.
+    private fun refreshForeground(event: AccessibilityEvent? = null) {
+        val app = try {
+            service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.maxByOrNull { it.layer }
+        } catch (e: RuntimeException) {
+            null
+        }
+        app?.root?.packageName?.let { return foreground.onTopApp(it.toString()) }
+        event?.packageName?.let { return foreground.onWindowStateChanged(it.toString(), event.className?.toString()) }
         service.rootInActiveWindow?.packageName?.let { foreground.onWindowStateChanged(it.toString()) }
     }
 
@@ -137,10 +147,10 @@ class KeyRouter(private val service: AccessibilityService) {
     }
 
     fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.let { foreground.onWindowStateChanged(it.toString(), event.className?.toString()) }
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> refreshForeground(event)
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> refreshForeground()
         }
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) refreshForeground()
         overlay.setShown(foreground.fgoForeground)
         // IME state only matters while FGO is foreground; skip the binder calls otherwise.
         if (foreground.fgoForeground) ime.recheck()

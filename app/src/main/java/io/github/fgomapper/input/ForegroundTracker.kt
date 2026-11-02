@@ -8,8 +8,9 @@ import io.github.fate_grand_automata.scripts.enums.GameServers
 import timber.log.Timber
 
 /**
- * FGO is foreground when the last `TYPE_WINDOW_STATE_CHANGED` came from an FGO package.
- * Only the event's package name is read, never window content.
+ * FGO is foreground when the top full-screen app window belongs to an FGO package ([onTopApp]);
+ * the last `TYPE_WINDOW_STATE_CHANGED` package is the fallback when there's no window list.
+ * Only package names are read, never window content.
  */
 class ForegroundTracker(context: Context) {
     // Windows that sit on top of FGO without replacing it (keyboard, shade, our own overlays) would
@@ -41,9 +42,14 @@ class ForegroundTracker(context: Context) {
         // Our overlays and the consent activity sit on FGO, but the app itself replaces it: without
         // this the gate kept eating bound keys in the app's own screens (the binding sheet's key field).
         if (packageName in overlayPackages && className != MainActivity::class.java.name) return
+        onTopApp(packageName)
+    }
+
+    /** [packageName] owns the top full-screen app window: it decides, our own app included. */
+    fun onTopApp(packageName: String) {
         val server = GameServers.fromPackageName(packageName)
         val fgo = server != null
-        if (fgo != fgoForeground) Timber.tag("FgoMapper/Foreground").i("fgo=%s", fgo)
+        if (fgo != fgoForeground) Timber.tag("FgoMapper/Foreground").i("fgo=%s %s", fgo, packageName)
         fgoForeground = fgo
         if (server != null) {
             this.server = server

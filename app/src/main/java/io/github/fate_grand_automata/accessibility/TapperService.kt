@@ -28,7 +28,7 @@ class TapperService : AccessibilityService() {
         Timber.i("Accessibility Service bound to system")
 
         // fgomapper: no packageNames filter — the mapper must see other apps come forward to stop
-        // consuming keys there. Only event package names are read (see ForegroundTracker).
+        // consuming keys there. Only package names are read (see ForegroundTracker).
 
         instance = this
         keyRouter = KeyRouter(this) // fgomapper: key mapping
