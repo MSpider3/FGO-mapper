@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fgomapper: app shell, setup, Home, Guide and Settings (ui-design §3) -->
+<resources>
+    <!-- Navigation -->
+    <string name="mapper_nav_home">Home</string>
+    <string name="mapper_nav_keymaps">Keys</string>
+    <string name="mapper_nav_recordings">Videos</string>
+    <string name="mapper_nav_guide">Guide</string>
+    <string name="mapper_nav_settings">Settings</string>
+
+    <!-- Setup checklist (ui-design §3.1) -->
+    <string name="mapper_setup_title">Set up FGO Mapper</string>
+    <string name="mapper_setup_intro">Two permissions and you are ready. Each step turns green when it is done.</string>
+    <string name="mapper_setup_accessibility">Keyboard access</string>
+    <string name="mapper_setup_accessibility_body">Turn on FGO Mapper in Accessibility. It lets the app read your key presses and tap the game for you. It only reads which app is in front, never what is on other screens.</string>
+    <string name="mapper_setup_accessibility_action">Open settings</string>
+    <string name="mapper_setup_restricted">Switch greyed out?</string>
+    <string name="mapper_setup_restricted_body">Android blocks this switch for apps installed from a file. Open App info, tap ⋮ (top right), choose \"Allow restricted settings\", then try again.</string>
+    <string name="mapper_setup_app_info">Open App info</string>
+    <string name="mapper_setup_notifications">Notifications</string>
+    <string name="mapper_setup_notifications_body">Screen detection runs as a background service and Android needs a notification for it.</string>
+    <string name="mapper_setup_notifications_action">Allow</string>
+    <string name="mapper_setup_waydroid">Waydroid mouse fix</string>
+    <string name="mapper_setup_waydroid_body">FGO ignores the mouse on Waydroid until you run this once in a terminal on your computer, then restart the game.</string>
+    <string name="mapper_setup_copy">Copy</string>
+    <string name="mapper_setup_copied">Command copied</string>
+    <string name="mapper_setup_battery">Keep running in the background (recommended)</string>
+    <string name="mapper_setup_battery_body">Some phones stop background apps to save battery, and the keys stop with them. Allow FGO Mapper to run without battery limits. On Xiaomi, Oppo and Vivo also turn on Autostart in the app\'s settings.</string>
+    <string name="mapper_setup_battery_action">Allow</string>
+    <string name="mapper_setup_mic">Game sound in videos (optional)</string>
+    <string name="mapper_setup_mic_body">Recordings include the game\'s sound only with this. Nothing is recorded from the microphone itself.</string>
+    <string name="mapper_setup_mic_action">Allow</string>
+    <string name="mapper_setup_done">Done</string>
+    <string name="mapper_setup_step_done">Done</string>
+    <string name="mapper_setup_progress">Required steps done: %1$d of %2$d</string>
+
+    <!-- Home (ui-design §3.2) -->
+    <string name="mapper_home_title">FGO Mapper</string>
+    <string name="mapper_home_keys">Keys</string>
+    <string name="mapper_home_detection">Screen detection</string>
+    <string name="mapper_home_recording">Recording</string>
+    <string name="mapper_home_on">On</string>
+    <string name="mapper_home_off">Off</string>
+    <string name="mapper_home_needs_setup">Needs setup</string>
+    <string name="mapper_home_start">Start detection</string>
+    <string name="mapper_home_stop">Stop detection</string>
+    <string name="mapper_home_launch">Open the game</string>
+    <string name="mapper_home_game">FGO %1$s</string>
+    <string name="mapper_home_launch_none">FGO isn\'t installed on this device.</string>
+    <string name="mapper_home_setup_missing">Setup isn\'t finished, so keys won\'t work yet.</string>
+    <string name="mapper_home_setup_open">Finish setup</string>
+    <string name="mapper_home_ready_hint">Detection is on. Open the game and tap the round bubble to see your keys.</string>
+    <string name="mapper_home_idle_hint">Start detection, then open the game.</string>
+    <string name="mapper_home_start_title">Getting started</string>
+    <string name="mapper_home_start_1">Press Start detection and accept the screen-capture prompt.</string>
+    <string name="mapper_home_start_2">Open FGO with the buttons above.</string>
+    <string name="mapper_home_start_3">Tap the round bubble on the left edge: every key shows on the button it presses.</string>
+    <string name="mapper_home_start_4">Play with your keyboard. Enter attacks, 1–9 are skills, 1–5 pick cards.</string>
+    <string name="mapper_home_open_guide">Read the guide</string>
+
+    <!-- Guide -->
+    <string name="mapper_guide_title">Guide</string>
+    <string name="mapper_guide_intro">Everything FGO Mapper does, in short. Tap a topic to open it.</string>
+    <string name="mapper_guide_what">What FGO Mapper does</string>
+    <string name="mapper_guide_what_body">It lets you play Fate/Grand Order (EN and JP) with a keyboard. The app watches the game screen and knows whether you are in a battle, choosing cards, on the support list and so on. The same key does the right thing on each screen: 1 uses a skill in battle and picks card 1 on the card screen.\n\nOne key press is always one tap or swipe. The app never plays on its own.</string>
+    <string name="mapper_guide_start">First steps</string>
+    <string name="mapper_guide_start_body">1. Finish the setup checklist (Settings → Setup checklist).\n2. On Home press Start detection and accept Android\'s screen-capture prompt. A notification shows while it runs.\n3. Open FGO. A round bubble appears on the left edge.\n4. Tap the bubble: small key labels appear on top of the game\'s buttons, and a pill at the top names the screen the app sees.\n5. Press keys. Tap the bubble again to hide the labels.</string>
+    <string name="mapper_guide_bubble">The bubble</string>
+    <string name="mapper_guide_bubble_body">• Tap: show or hide the key labels. If detection is off, a tap starts it.\n• Hold: open the toolbar (labels, edit keys, record, pause, server, detection).\n• Drag: move it; it sticks to the nearest edge.\n\nWhat its look means:\n• Grey with an outlined keyboard: detection is off.\n• Round and coloured: ready, labels hidden.\n• Flower shape: labels shown.\n• Pause sign: keys are paused and go straight to the game.\n• Red dot: recording.</string>
+    <string name="mapper_guide_battle">Keys in battle</string>
+    <string name="mapper_guide_screens">Keys on other screens</string>
+    <string name="mapper_guide_global">Keys that work everywhere</string>
+    <string name="mapper_guide_keys_note">These are the default keys. You can change any of them.</string>
+    <string name="mapper_guide_edit">Change your keys</string>
+    <string name="mapper_guide_edit_body">In the game: hold the bubble, tap Edit. Drag a key label to move it, hold one to delete it, or tap Add, tap a spot on the screen and press a key. Tap Done to save.\n\nIn the app: open Keys, pick EN or JP and a screen, then add or change bindings. Export saves your keys to a file; Import loads one; Reset goes back to the defaults.\n\nEN and JP have separate key sets.</string>
+    <string name="mapper_guide_record">Recording videos</string>
+    <string name="mapper_guide_record_body">Press F9 in the game (or Record on the bubble\'s toolbar) to start and stop. Videos are saved in Movies/FGO Mapper and listed under Videos. Game sound is included if you allowed it in setup.</string>
+    <string name="mapper_guide_trouble">If keys don\'t work</string>
+    <string name="mapper_guide_trouble_body">• Nothing happens at all: check Home. Keys and Screen detection must both be On.\n• Labels missing: tap the bubble, or press F1.\n• A key does nothing on a screen: look at the pill at the top. \"Other\" means the app doesn\'t know this screen, so only the global keys work there.\n• Keys go into the game as normal typing: you are typing in a text box (name entry), or keys are paused (Scroll Lock).\n• Keys stopped after a phone update or a cleaner app: turn Keyboard access off and on again in Accessibility.\n• Xiaomi, Oppo, Vivo: allow FGO Mapper to autostart and run in the background, or the system stops it.</string>
+    <string name="mapper_guide_safe">Safe by design</string>
+    <string name="mapper_guide_safe_body">• One key press makes one action, never a loop or a timer. There is no auto-battle.\n• Shop, summon, AP-recovery and sell dialogs have no keys, so a stray key can\'t buy anything.\n• Enter on the party screen starts the quest and spends AP, exactly like tapping Start Quest.\n• Typing in a text box is never touched.\n\nFGO Mapper is a fan project, not made or endorsed by Aniplex, Lasengle or TYPE-MOON.</string>
+
+    <!-- Guide key rows -->
+    <string name="mapper_guide_k_skills">Skills of servants 1, 2, 3 (three keys each)</string>
+    <string name="mapper_guide_k_attack">Attack (go to the card screen)</string>
+    <string name="mapper_guide_k_target">Choose the enemy to hit</string>
+    <string name="mapper_guide_k_master">Master skills 1, 2, 3</string>
+    <string name="mapper_guide_k_master_open">Open the master skill menu</string>
+    <string name="mapper_guide_k_cards">Card screen: pick card 1 to 5</string>
+    <string name="mapper_guide_k_np">Card screen: Noble Phantasm of servant 1, 2, 3</string>
+    <string name="mapper_guide_k_back_cards">Card screen: back to the battle</string>
+    <string name="mapper_guide_k_skill_target">Skill target: servant 1, 2, 3</string>
+    <string name="mapper_guide_k_skill_ok">Skill confirm: OK</string>
+    <string name="mapper_guide_k_story">Story: skip</string>
+    <string name="mapper_guide_k_result">Results: next</string>
+    <string name="mapper_guide_k_quest">Quest list: first or second quest</string>
+    <string name="mapper_guide_k_support">Support list: first or second friend</string>
+    <string name="mapper_guide_k_party">Party: start the quest (spends AP)</string>
+    <string name="mapper_guide_k_party_switch">Party: previous or next party</string>
+    <string name="mapper_guide_k_space">Tap the middle (continue, skip text)</string>
+    <string name="mapper_guide_k_esc">Back (close a menu)</string>
+    <string name="mapper_guide_k_scroll">Scroll lists (long, short)</string>
+    <string name="mapper_guide_k_pan">Move sideways on maps</string>
+    <string name="mapper_guide_k_labels">Show or hide key labels</string>
+    <string name="mapper_guide_k_detection">Screen detection on or off</string>
+    <string name="mapper_guide_k_record">Start or stop recording</string>
+    <string name="mapper_guide_k_pause">Pause all keys (works in any app)</string>
+
+    <!-- Settings (ui-design §3.5) -->
+    <string name="mapper_settings_title">Settings</string>
+    <string name="mapper_settings_setup">Setup checklist</string>
+    <string name="mapper_settings_setup_summary">Permissions the app needs</string>
+    <string name="mapper_settings_timing">Tap and swipe timing</string>
+    <string name="mapper_settings_timing_summary">Advanced. Change only if taps or scrolls are missed.</string>
+    <string name="mapper_settings_server">Server</string>
+    <string name="mapper_settings_server_summary">Picked from the game you open. To force EN or JP, hold the bubble in the game and use Server.</string>
+    <string name="mapper_settings_about">About</string>
+    <string name="mapper_settings_version">Version</string>
+    <string name="mapper_settings_source">Source code</string>
+    <string name="mapper_settings_fga">Based on Fate/Grand Automata</string>
+    <string name="mapper_settings_licenses">Licenses</string>
+    <string name="mapper_settings_disclaimer">A fan project, not affiliated with Aniplex, Lasengle or TYPE-MOON.</string>
+    <string name="mapper_licenses_fga">FGO Mapper and Fate/Grand Automata (MIT)</string>
+    <string name="mapper_licenses_apache">OpenCV, Grafika (EGL helpers) and AndroidX (Apache License 2.0)</string>
+    <string name="mapper_licenses_apache_body">These parts are used under the Apache License, Version 2.0.</string>
+    <string name="mapper_licenses_apache_open">Read the Apache License</string>
+</resources>

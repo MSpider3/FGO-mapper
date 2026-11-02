@@ -76,6 +76,7 @@ import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fgomapper.overlay.KeycapBox
 import io.github.fgomapper.overlay.OverlayState
 import timber.log.Timber
+import io.github.fgomapper.ui.readableWidth
 import io.github.fgomapper.ui.theme.FgoMapperTheme
 
 /** ui-design §3.3 screen detail: the screen's own bindings (global ones apply on top). */
@@ -99,7 +100,7 @@ fun KeymapScreenDetail(vm: KeymapsViewModel, server: KeymapServer, screen: Scree
         },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        LazyColumn(Modifier.padding(padding)) {
+        LazyColumn(Modifier.padding(padding).readableWidth()) {
             item {
                 Heading(
                     "${stringResource(screenTitle(screen))} · ${server.name}",
@@ -155,8 +156,7 @@ fun KeymapScreenDetail(vm: KeymapsViewModel, server: KeymapServer, screen: Scree
  * in front ([OverlayState.editRequested]).
  */
 fun editInGame(context: Context, server: KeymapServer) {
-    val launch = GameServers.packageNames.filterValues { KeymapServer.of(it) == server }.keys
-        .firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
+    val launch = gameLaunchIntent(context, server)
     if (launch == null) {
         Toast.makeText(context, context.getString(R.string.mapper_keymaps_not_installed, server.name), Toast.LENGTH_SHORT).show()
         return
@@ -165,6 +165,11 @@ fun editInGame(context: Context, server: KeymapServer) {
     OverlayState.editRequested.value = true
     context.startActivity(launch)
 }
+
+/** The launch Intent of the installed FGO app for [server], or null. */
+fun gameLaunchIntent(context: Context, server: KeymapServer) =
+    GameServers.packageNames.filterValues { KeymapServer.of(it) == server }.keys
+        .firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
 
 @Composable
 private fun actionText(action: Action): String = when (action) {

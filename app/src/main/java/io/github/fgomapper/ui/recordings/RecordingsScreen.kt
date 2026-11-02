@@ -127,7 +127,7 @@ fun RecordingsScreen(vm: RecordingsViewModel) = FgoMapperTheme {
                 )
             }
         },
-        // FgaScreen already pads for the system bars.
+        // MapperApp already pads for the system bars.
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {

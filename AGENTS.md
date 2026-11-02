@@ -13,7 +13,7 @@ An Android app that lets you play **Fate/Grand Order (EN + JP)** with a keyboard
 
 ## Current status
 
-**S0–S6 done; A1, A2 and A3 walkthroughs done; S7 nearly done (manual test #4 left).** FGA is forked (remote `upstream`, our remote `origin` = private GitHub repo) and trimmed; `:mapper` exists with a smoke test; A1 (EN walkthrough) is done; all S0 spikes pass. Work order, testing method and skills per phase: [plan.md](plan.md) (temporary). Slice status: [docs/roadmap.md](docs/roadmap.md).
+**S0–S6 done; A1, A2 and A3 walkthroughs done; S7 nearly done (manual test #4 left); S8 started (new app UI done: setup, Home, Guide, Settings).** FGA is forked (remote `upstream`, our remote `origin` = private GitHub repo) and trimmed; `:mapper` exists with a smoke test; A1 (EN walkthrough) is done; all S0 spikes pass. Work order, testing method and skills per phase: [plan.md](plan.md) (temporary). Slice status: [docs/roadmap.md](docs/roadmap.md).
 
 ## Read in this order
 

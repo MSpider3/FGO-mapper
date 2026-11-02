@@ -5,7 +5,6 @@ import android.content.IntentSender
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +21,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.util.CutoutManager
+import io.github.fgomapper.ui.MapperApp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -36,8 +36,6 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var prefsCore: PrefsCore
 
-    val vm: MainScreenViewModel by viewModels()
-
     private lateinit var appUpdateManager: AppUpdateManager
     private val updateRequestCode = 200
 
@@ -49,20 +47,13 @@ class MainActivity : AppCompatActivity() {
         appUpdateManager.registerListener(installStateUpdatedListener)
         checkForAppUpdates()
 
-        setContent {
-            // fgomapper: the support image view model went with the farming screens
-            FgaApp(vm = vm)
-        }
+        // fgomapper: our app shell (setup, Home, Keys, Videos, Guide, Settings) replaces FGA's screens
+        setContent { MapperApp() }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         cutoutManager.applyCutout(this)
-    }
-
-    override fun onStart() {
-        super.onStart()
-        vm.activityStarted()
     }
 
     private val installStateUpdatedListener = InstallStateUpdatedListener { state ->

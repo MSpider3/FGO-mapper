@@ -14,7 +14,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S5 | Keymap editing (overlay + app) + import/export | ✅ |
 | S6 | Recording | ✅ |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | 🟨 |
-| S8 | App UI polish, setup flow, release build | ⬜ |
+| S8 | App UI polish, setup flow, release build | 🟡 |
 
 ---
 
@@ -46,7 +46,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 **Notes:**
 - Steps 1–5 ✅ 2026-10-30 (`fd94ed0a`…`fe0a4217`): repo built on FGA's history; app id `io.github.fgomapper(.debug)`; farming, OCR, Support assets and CN/TW/KR removed (550 files); `:mapper` added; ABIs arm64-v8a + x86_64; debug APK 103.7 MB. A full build takes 15–24 min on the NTFS drive.
 - Kept FGA files that were edited carry `// fgomapper:` comments. `ScriptsModule` binds a stub `OcrService` (libautomata still injects one). `ScriptManager` is reduced to run state; the play button only resolves the server.
-- Still pointing at FGA (decide in S8): Play Store update check, YouTube/Discord/donate links, root project name, the `ci` build type's extra `armeabi-v7a`.
+- Still pointing at FGA (decide in S8): Play Store update check, YouTube/Discord/donate links (removed in S8 with FGA's Home), root project name, the `ci` build type's extra `armeabi-v7a`.
 - FGA guides in `docs/agents/` still mention Tesseract, CN/TW/KR and entry points. Treat those parts as stale.
 - Step 6: material3 not pinned yet. BOM gives 1.4.0, which lacks the Expressive components; S3 pins 1.5.x with an ADR (see ui-design.md §1).
 - **Spike results** (debug-only hooks in `io.github.fgomapper.spike`, delete in S1):
@@ -244,7 +244,11 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 
 **Done when:** the full manual test plan passes on both servers, and SPEC section 6 acceptance criteria 1–7 are met.
 
-**Notes:** —
+**Notes:**
+- App UI ✅ 2026-11-03: `MainActivity` shows `MapperApp` (Home, Keys, Videos, Guide, Settings) instead of FGA's screens. Setup checklist, Home, a beginner Guide, Settings and Licenses per [ui-design.md](ui-design.md) §3 "Built" notes. FGA's main, onboarding and "More options" screens are deleted, and with them the YouTube/Discord/donate links and the storage-folder picker (recordings go through MediaStore).
+  - Checked on Waydroid: wide (1920×1040, rail) and phone-sized portrait (`wm size 1080x2400`, `wm density 440`, bar) for Home, Guide, Settings, Licenses, timing, setup, Keys and Videos.
+  - Not checked on the phone (it was unplugged).
+- Left: R8 signed release build, README screenshots, the remaining settings groups, seed colours for API < 31, the full manual test plan, S7 #4.
 
 ---
 

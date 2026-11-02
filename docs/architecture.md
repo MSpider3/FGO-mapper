@@ -69,7 +69,7 @@ There are two Android components, and each has a separate life:
    │   ├─ keymap/     KeymapRepository (user keymap files, StateFlow per server, SAF import/export)
    │   ├─ overlay/    OverlayHost (windows), OverlayState (shared flows), OverlayUi (Bubble, BubbleToolbar,
    │   │              LabelLayer), EditLayer + EditSession (edit mode)
-   │   ├─ ui/         Compose screens: keymaps/ (S5), recordings/ (S6); later setup, home, settings; theme/
+   │   ├─ ui/         Compose screens: MapperApp (shell, S8), setup/, home/, keymaps/ (S5), recordings/ (S6), guide/, settings/, theme/
    │   └─ di/         Hilt modules
    └─ src/main/assets/{En,Jp}/  FGA templates      keymaps/default.json
 ```

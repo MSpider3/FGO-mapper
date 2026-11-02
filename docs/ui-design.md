@@ -8,7 +8,7 @@ The app UI and the in-game overlay both use **Material 3 Expressive** (M3E) in J
   - **At S0:** check the [material3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3), pin the version in `gradle/libs.versions.toml`, and record it here.
   - **S0 finding (2026-10-30):** FGA's Compose BOM `2026.08.00` resolves material3 **1.4.0** (stable). Its jar has only `MotionScheme` and `ExperimentalMaterial3ExpressiveApi`; ButtonGroup, SplitButton, floating toolbars, LoadingIndicator, `MaterialShapes` and `MaterialExpressiveTheme` are **not** in it. They're in the 1.5 line, which is still beta (`1.5.0-beta02`; BOM `2026.09.00` exists).
   - **Pinned version (S3, 2026-11-02):** `material3` **1.5.0-beta02** (no stable 1.5 yet), overriding the BOM in `gradle/libs.versions.toml` ([ADR-010](decisions.md)). There the theme, `MotionScheme`, floating toolbars and `ToggleButton` are stable; `MaterialShapes` and `Morph.toPath` still need the opt-in. Move to stable 1.5.x when it ships.
-- **Adaptive navigation:** `androidx.compose.material3:material3-adaptive-navigation-suite`, which provides `NavigationSuiteScaffold`.
+- **Adaptive navigation:** material3's own `ShortNavigationBar` and `WideNavigationRail` (in 1.5), switched by window width. No `material3-adaptive-navigation-suite` dependency (S8: it would need an ADR, and two components cover it).
 - **Shapes:** `androidx.graphics:graphics-shapes`, which provides `MaterialShapes` and morphing. It comes with material3.
 - **Opt-in:** put `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` at the call site, not module-wide, so it's obvious what to clean up later.
 
@@ -44,9 +44,12 @@ fun FgoMapperTheme(content: @Composable () -> Unit) {
 
 ## 3. App screens
 
-Navigation uses `NavigationSuiteScaffold`, with four destinations: **Home**, **Keymaps**, **Recordings** and **Settings**.
-- Landscape or wide (Waydroid is 1920×1040 landscape): navigation **rail**.
-- Phone portrait: short **navigation bar**.
+The app shell is `io.github.fgomapper.ui.MapperApp` (S8). It has five destinations: **Home**, **Keys**, **Videos**, **Guide** and **Settings**.
+- Window 600 dp or wider (Waydroid is 1920×1040 landscape, phones in landscape): `WideNavigationRail`, collapsed.
+- Narrower (phone portrait): `ShortNavigationBar`.
+- Content sits in a centred column of at most 720 dp (`Modifier.readableWidth()`); the Videos grid uses the full width.
+- Sub-pages (a keymap screen, Licenses, timing, setup opened from Settings) push onto the tab's back stack and keep the bar or rail.
+- Mapper strings are English-only, in `values/mapper.xml` and `values/mapper_app.xml`, outside FGA's POEditor flow. FGA's own strings stay in `values/localized.xml`.
 
 Setup runs before navigation exists, as a full-screen flow.
 
@@ -75,6 +78,12 @@ Setup runs before navigation exists, as a full-screen flow.
 ```
 
 Each step re-checks its state in `onResume`, so the user comes back from system Settings and sees the tick.
+
+- **Built (S8):** the launch screen whenever accessibility or notifications is off; also opened from Settings → Setup checklist and from Home's "Setup isn't finished" card.
+  - An extra optional step, **Keep running in the background**, opens the battery-optimisation dialog (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; lint warns it's a Play policy issue, which matters only if the app ever goes to Play). Xiaomi killed the service without it.
+  - Waydroid is detected by `Build.BRAND == "waydroid"`, not a hidden-API property read.
+  - Notifications on Android 7 open App info (no per-app notification page before API 26).
+  - Done is enabled once both required steps are done; the optional ones don't block it.
 
 ### 3.2 Home
 
@@ -123,7 +132,7 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
   3. **Fields per type:** x/y with an anchor ButtonGroup (Left/Center/Right), a ref dropdown (`ExposedDropdownMenuBox`), or a list of steps.
   4. Save (FilledButton) or Cancel (TextButton). Validation errors appear inline as supporting text.
 - **Built (S5):**
-  - Reached from FGA's Home ("Keymaps" row, above More options) until S8 brings `NavigationSuiteScaffold`. The EN/JP and action-type groups are connected `ToggleButton` rows (`ButtonGroupDefaults.connected*ButtonShapes`); the header split button is `SplitButtonLayout` with tonal halves.
+  - The Keys tab since S8 (before that, a row on FGA's Home). The EN/JP and action-type groups are connected `ToggleButton` rows (`ButtonGroupDefaults.connected*ButtonShapes`); the header split button is `SplitButtonLayout` with tonal halves.
   - The list counts each screen's own bindings. Delete in the overflow menu has no undo; Reset asks first.
   - Sequence steps are text fields, one per step (at most 4): a ref name or `x,y` (left-anchored, no per-step anchor). The binding's `label` isn't editable; editing keeps it.
   - Save runs the binding through the keymap codec; its message, with the JSON path trimmed, is the inline error. Results and errors of export, import and reset show in a snackbar.
@@ -135,7 +144,14 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
 - **Tap:** opens in the system player (`ACTION_VIEW`).
 - **Long-press:** selection mode, with a **HorizontalFloatingToolbar** (Share, Delete, Select all, Close).
 - **Empty state:** a `MaterialShapes.Clover4Leaf` in `tertiaryContainer`, plus the line "Press F9 in game to record".
-- **Built (S6):** reached from FGA's Home ("Recordings" row, under Keymaps) until S8. The server chip is a plain label (`secondaryContainer` Surface), not an interactive chip. Delete asks first. An `ExtendedFloatingActionButton` Record / Stop recording stands in for Home's Record quick toggle; it asks for the microphone (29+) or storage (24–28) first, then records whatever the answer.
+- **Built (S6):** the Videos tab since S8 (before that, a row on FGA's Home). The server chip is a plain label (`secondaryContainer` Surface), not an interactive chip. Delete asks first. An `ExtendedFloatingActionButton` Record / Stop recording stands in for Home's Record quick toggle; it asks for the microphone (29+) or storage (24–28) first, then records whatever the answer.
+
+- **Built (S8):** the hero card shows the app name and three status rows (Keys, Screen detection, Recording) with the dot colours above, and a hint line. A broken Keys row opens setup.
+  - The hero shape is `MaterialShapes.Circle` when idle and `Cookie9Sided` when detection runs (no morph animation, `AnimatedContent` cross-fade).
+  - `ExtendedFloatingActionButton` Start / Stop detection (`CaptureService.toggle`); no loading indicator yet.
+  - **Open the game:** one tonal button per installed FGO (EN, JP), launched by package.
+  - **Getting started:** four numbered steps and a "Read the guide" button, for first-time users.
+  - Skipped: the Server row (the bubble toolbar shows it), quick toggles (the bubble toolbar and F1/F9/Scroll Lock do the same), the last-recording card (Videos tab).
 
 ### 3.5 Settings
 
@@ -149,6 +165,26 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
 | About | Version · Licenses (FGA MIT, OpenCV Apache-2.0, Grafika Apache-2.0) · Source link |
 
 Settings use plain `ListItem`s in `LazyColumn` sections with `titleSmall` headers, stored with FGA's `:prefs`.
+
+- **Built (S8):** Setup checklist; Tap and swipe timing (FGA's fine-tune screen, which `GestureExecutor` reads); Server (an explanation: picked from the game in front, forced from the bubble toolbar); About: version, source link, FGA link, Licenses, fan-project disclaimer.
+  - **Licenses** shows the repo's `LICENSE` (MIT, FGA and us) from `res/raw/license.txt`, a copy kept in sync by hand (rule 7), and names OpenCV, Grafika and AndroidX under Apache-2.0 with a link to the licence text.
+  - Not built yet: the Overlay, Hotkeys, Detection and Recording groups.
+
+### 3.6 Guide (S8)
+
+Beginner help, one tab. Expandable `ElevatedCard` topics, the first one open:
+1. What FGO Mapper does
+2. First steps
+3. The bubble (tap, hold, drag; what each look means)
+4. Keys in battle (incl. card screen, skill target, skill confirm)
+5. Keys on other screens
+6. Keys that work everywhere
+7. Change your keys (in game and in the app)
+8. Recording videos
+9. If keys don't work (troubleshooting)
+10. Safe by design (one press = one action, no keys on spend dialogs, Enter on party spends AP)
+
+Key tables draw the overlay's keycap (`KeycapBox`) next to a description. They copy the defaults in `assets/keymaps/default.json` by hand (a `shortcut:` in `GuideScreen.kt`); update both together.
 
 ## 4. In-game overlay
 
@@ -234,4 +270,4 @@ A **HorizontalFloatingToolbar** (vibrant colors) next to the bubble, on the side
 
 ## 6. Out of scope (v1)
 
-Custom theming, an in-app dark-mode switch, tablet-specific layouts beyond `NavigationSuiteScaffold`, onboarding animations, widgets and tiles.
+Custom theming, an in-app dark-mode switch, tablet-specific layouts beyond the bar/rail switch, onboarding animations, widgets and tiles.

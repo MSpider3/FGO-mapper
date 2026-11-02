@@ -54,6 +54,7 @@ import io.github.fate_grand_automata.ui.Heading
 import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.mapper.Screen
 import io.github.fgomapper.overlay.screenName
+import io.github.fgomapper.ui.readableWidth
 import io.github.fgomapper.ui.theme.FgoMapperTheme
 
 /** ui-design §3.3: one row per screen of the EN or JP keymap, with export, import and reset. */
@@ -72,9 +73,9 @@ fun KeymapsScreen(vm: KeymapsViewModel, openScreen: (KeymapServer, Screen) -> Un
     val snackbar = remember { SnackbarHostState() }
     KeymapMessages(vm, snackbar)
 
-    // FgaScreen already pads for the system bars.
+    // MapperApp already pads for the system bars.
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, contentWindowInsets = WindowInsets(0)) { padding ->
-        LazyColumn(Modifier.padding(padding)) {
+        LazyColumn(Modifier.padding(padding).readableWidth()) {
             item {
                 Heading(
                     stringResource(R.string.mapper_keymaps),
