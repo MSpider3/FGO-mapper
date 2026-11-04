@@ -27,6 +27,10 @@
     <string name="mapper_screen_support">Support</string>
     <string name="mapper_screen_party">Party</string>
     <string name="mapper_screen_quest_menu">Quest menu</string>
+    <string name="mapper_screen_menu_bar">Menu bar</string>
+    <string name="mapper_screen_menu_list">Menu list</string>
+    <string name="mapper_screen_support_setup">Support setup</string>
+    <string name="mapper_screen_game_options">Game options</string>
     <string name="mapper_screen_other">Other</string>
 
     <!-- App keymaps screens (ui-design §3.3) -->

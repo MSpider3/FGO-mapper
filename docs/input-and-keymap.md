@@ -98,7 +98,7 @@ Storage: `filesDir/keymaps/en.json` and `jp.json`, owned by `KeymapRepository` (
 | Field | Rule |
 |---|---|
 | `version` | integer, currently `1`. Unknown higher versions are rejected. |
-| screen keys | `global`, `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `party`, `quest_menu`, `other`. Unknown keys are rejected. |
+| screen keys | `global`, `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `party`, `quest_menu`, `menu_bar`, `menu_list`, `support_setup`, `game_options`, `other`. Unknown keys are rejected. |
 | chord string | `[CTRL+][SHIFT+][ALT+][META+]<NAME>`, where `<NAME>` is `KeyEvent.keyCodeToString` without `KEYCODE_`. Modifiers in that order. Parse is case-insensitive; write is uppercase. |
 | action | **exactly one** of `tap`, `swipe`, `taps`, `ref`, `back`, `mapper` |
 | `tap` | `[x, y]` in script space (game area 2560×1440). `x` may be negative or above 2560 only with an `anchor`. |
@@ -134,6 +134,8 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | `support.list.swipe` | `SupportScreenLocations.listSwipeStart` → `listSwipeEnd` (a swipe ref; the list scrolls down) |
 | `support.list.swipe.reverse` | the same swipe end → start (the list scrolls back up) |
 | `story.skip` | `Locations.menuStorySkipClick` (the SKIP pill), then `menuStorySkipYesClick` (Yes on the confirm dialog): FGA's `skipStory`, a 2-tap ref |
+| `menu.{terminal,formation,enhance,summon,shop,friends,my_room}` | the menu bar icon above the matched label (`menu_*.png` in the bottom 320 rows, then 80 px up). Found, not fixed: during events the bar has an eighth icon and the others move. No match, no tap |
+| `menu.toggle` | `CLOSE` if the bar is open, else `MENU`, in the bottom-right corner; no match, no tap |
 
 `RefResolver` (`:mapper`) is the **only** place that reads FGA location classes for keymaps. A ref resolves to taps (one, or two for `story.skip`) or a swipe, in script space. Inside a `taps` action every step is resolved on the same frame first; if any step fails (unknown ref, or no `battle_menu` match for `master.*`), nothing runs. Refs resolve only while detection is on: with detection off the screen is `global`, which has no refs.
 
@@ -170,6 +172,13 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | **party** | `ENTER` | `party.start` (Start Quest spends AP like a tap would; the shop and AP-recovery dialogs stay unbound) |
 | | `DPAD_LEFT` / `DPAD_RIGHT` | previous / next party: the side arrows, ±1230 from the centre (`anchor: center`; on 16:9 and 20:9 alike) |
 | **quest_menu** | `1` `ENTER` / `2` | `quest.first` / `quest.second` |
+| **global** | `M` | `menu.toggle`: opens or closes the MENU bar wherever it shows (a text field gets the letter: IME rule) |
+| **menu_bar** | `1`–`7` | `menu.terminal`, `menu.formation`, `menu.enhance`, `menu.summon`, `menu.shop`, `menu.friends`, `menu.my_room`. Opening Summon or Shop spends nothing; their pages stay unbound |
+| **menu_list** | `1`–`4` | tap rows 1–4 at x −840 from the right, y 315 / 615 / 915 / 1220 (Formation and Enhancement; rows sit within 25 px of these on both). Row 4 is left of MENU. Rows don't stay aligned after a scroll |
+| **support_setup** | `DPAD_LEFT` / `DPAD_RIGHT` | previous / next support set: the side arrows, ±1230 from the centre like `party` |
+| **game_options** | `PAGE_UP` `PAGE_DOWN` `DPAD_UP` `DPAD_DOWN` | the global scroll swipes moved to x +950 from the centre: right of every slider and button (they end at about +730), left of the scrollbar (+1170 on 16:9, +1210 on 20:9). Checked on all ten EN phone pages and on 16:9 Waydroid (sliders unchanged) |
+| | `SPACE` | a tap in that strip, i.e. nothing: the global centre tap can land on a slider or Return to Default |
+| | `DPAD_LEFT` / `DPAD_RIGHT` | a 100 px sideways drag in that empty strip, i.e. nothing: the global pan runs through the centre at `y` 560, which is a slider track on some pages, and a press on a track moves the slider |
 
 ## 7. Keycap labels
 

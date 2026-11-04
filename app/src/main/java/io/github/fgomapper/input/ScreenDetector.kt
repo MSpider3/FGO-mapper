@@ -120,7 +120,7 @@ class ScreenDetector(
             },
         )
         private val locations = fgaLocations(ScriptAreaTransforms(prefs, scale, gameArea, platform), serverImages, api)
-        val classifier = ScreenClassifier(matcher, serverImages, locations)
+        val classifier = ScreenClassifier(matcher, serverImages, locations, BrightTextMatcher(screenshots, transformer))
         val resolver = RefResolver(locations, serverImages, api)
 
         /** Reuses the snapshot taken by the last [detect] instead of pulling a newer frame. */

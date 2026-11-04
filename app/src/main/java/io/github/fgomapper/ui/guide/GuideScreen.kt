@@ -68,6 +68,10 @@ private val topics = listOf(
             KeyRow(listOf("1", "2"), R.string.mapper_guide_k_support),
             KeyRow(listOf("⏎"), R.string.mapper_guide_k_party),
             KeyRow(listOf("←", "→"), R.string.mapper_guide_k_party_switch),
+            KeyRow(listOf("1–7"), R.string.mapper_guide_k_menu_bar),
+            KeyRow(listOf("1–4"), R.string.mapper_guide_k_menu_list),
+            KeyRow(listOf("←", "→"), R.string.mapper_guide_k_support_setup),
+            KeyRow(listOf("PgUp", "PgDn", "↑", "↓"), R.string.mapper_guide_k_game_options),
         ),
     ),
     Topic(
@@ -75,6 +79,7 @@ private val topics = listOf(
         keys = listOf(
             KeyRow(listOf("␣"), R.string.mapper_guide_k_space),
             KeyRow(listOf("Esc"), R.string.mapper_guide_k_esc),
+            KeyRow(listOf("M"), R.string.mapper_guide_k_menu),
             KeyRow(listOf("PgUp", "PgDn", "↑", "↓"), R.string.mapper_guide_k_scroll),
             KeyRow(listOf("←", "→"), R.string.mapper_guide_k_pan),
             KeyRow(listOf("F1"), R.string.mapper_guide_k_labels),

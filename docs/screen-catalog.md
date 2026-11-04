@@ -316,3 +316,30 @@ Phone 2400×1080, after a game update. Points here are phone px. Classes are wha
 | 『過去』 quest list | quest_menu 43 ms | one free quest (AP 22) | not opened |
 
 Not seen: battle screens (no battle approved on this account).
+
+Follow-up (same day): the 8-icon bar, Support Setup's arrows and the Game Options sliders are fixed by the `menu_bar`, `support_setup` and `game_options` screens and the found-by-label `menu.*` refs; Formation and Enhancement rows got `menu_list` keys `1–4` ([input-and-keymap.md](input-and-keymap.md) §6).
+
+## EN phone pass (2026-11-05, real account, look only)
+
+Same phone and method as the JP pass. Classes are from before the follow-up above; where it changed one, the new class is in brackets.
+
+| Screen | Class | Options on screen | Keys checked |
+|---|---|---|---|
+| Received Friend Points popup | other | Close, Support Setup, Recommended Support Setup, Friend Point Summon | nothing pressed; Friend Point Summon spends FP and stays unbound |
+| Terminal | other | News, Completed Missions, Event Shop, banner list, Ltd. Time gifts, Daily Mission, MENU | `PgDn` |
+| MENU bar | other [menu_bar] | **7 icons** (Terminal, Formation, Enhance, Summon, Shop, Friends & Following, My Room; pitch 255 px vs JP's 225), Latest Record, CLOSE. EN's Terminal and Shop icon art differs from JP | `1–7` find their icon by label |
+| Formation | other [menu_list] | Party Setup, Support Setup, Spirit Origin List, Second Archive, Recommended Support (no 冠位編成 row on EN) | `PgDn` |
+| Support Setup | other [support_setup] | SUPPORT SET ◀ ▶ (285 / 2115, y 510), class slots, Change CE Placement, Edit Support, SET I–VI, OK | `←`/`→` now tap the arrows |
+| Enhancement | other [menu_list] | the same 13 rows as JP | `PgDn` |
+| Summon | other | banner ‹ ›, Summon Menu, Summon List, 1x (paid), 1x (3 SQ), 11x (30 SQ) | nothing pressed; the `y` 560 pan clears the buttons |
+| Da Vinci Workshop (Shop) | other | 19 rows incl. Buy Saint Quartz, Burning (Sell), Special Summon | `PgDn`; every row spends, stays unbound |
+| Friends & Following | other | opens on Friend Request (20 waiting): Confirm Support Setup / Accept / Decline per row | not pressed; no screenshot kept (player names) |
+| My Room | other | Material ×3, Item List, Soundtrack, Master Profile, Change Favorite, Help, Game Options, Issue Transfer Number, Account Linking, Return to Title | `PgDn`; no row keys here, ever (transfer and title rows) |
+| Game Options | other [game_options] | resolution, battle rendering, Mute, BGM / SE / VOICE sliders, text speed sliders, delays, spoiler and ascension toggles | the global column (x ≈ 1462) crosses the sliders; a swipe at x ≈ 1910–2045, left of the scrollbar, scrolls to the bottom without touching a control |
+| Present Box | other | Receive All / Receive Non-Cards / Receive Selected, filter, sort | `PgDn`, 0/99 selected |
+| Chaldea Gate | other | campaign, Daily Quests, Interlude, … | `PgDn` |
+| Daily Quests | quest_menu 60 ms | quest rows | keycaps 1/2 on the first rows |
+| Support select | support 16 ms | class filter, Class Details, Skill Display, Update List, ATK, Descend | `PgDn`; no support picked |
+| Story map (Nahui Mictlan) | other | nodes, stratum list, gift, missions, MENU | `→`/`↓` at the map's bounds; a drag through a node didn't open it |
+
+Not seen: battle screens (no battle approved on this account).

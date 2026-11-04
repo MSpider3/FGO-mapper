@@ -100,8 +100,13 @@
     <string name="mapper_guide_k_support">Support list: first or second friend</string>
     <string name="mapper_guide_k_party">Party: start the quest (spends AP)</string>
     <string name="mapper_guide_k_party_switch">Party: previous or next party</string>
+    <string name="mapper_guide_k_menu_bar">Menu bar: Terminal, Formation, Enhancement, Summon, Shop, Friends, My Room</string>
+    <string name="mapper_guide_k_menu_list">Formation and Enhancement: rows 1 to 4, top to bottom</string>
+    <string name="mapper_guide_k_support_setup">Support Setup: previous or next support set</string>
+    <string name="mapper_guide_k_game_options">Game Options: scroll beside the sliders, never on them (Space, ← and → do nothing here)</string>
     <string name="mapper_guide_k_space">Tap the middle (continue, skip text)</string>
     <string name="mapper_guide_k_esc">Back (close a menu)</string>
+    <string name="mapper_guide_k_menu">Open or close the MENU bar</string>
     <string name="mapper_guide_k_scroll">Scroll lists (long, short)</string>
     <string name="mapper_guide_k_pan">Move sideways on maps</string>
     <string name="mapper_guide_k_labels">Show or hide key labels</string>

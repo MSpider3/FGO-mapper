@@ -16,6 +16,12 @@ class RefResolverTest {
         return RefResolver(fgaLocations(FakeTransforms(width), FakeImages, api), FakeImages, api)
     }
 
+    // Every template a ref looks for, found.
+    private val allOnScreen = listOf(
+        "battle_menu", "menu_open", "menu_close", "menu_terminal", "menu_formation", "menu_enhance",
+        "menu_summon", "menu_shop", "menu_friends", "menu_my_room",
+    ).associate { "$it.png" to (0.95 to Region(2300, 380, 40, 40)) }
+
     private fun RefResolver.tap(name: String) = (resolve(name) as RefTarget.Taps).at.single()
 
     @Test
@@ -73,6 +79,24 @@ class RefResolverTest {
     }
 
     @Test
+    fun `menu refs tap what is found on screen`() {
+        val r = resolver()
+        assertNull(r.resolve("menu.toggle"))
+        assertNull(r.resolve("menu.formation"))
+        matcher.onScreen = mapOf("menu_open.png" to (0.99 to Region(2300, 1240, 200, 60)))
+        assertEquals(Location(2400, 1270), r.tap("menu.toggle"))
+        // Bar open: CLOSE wins, and an icon is tapped above its label.
+        matcher.onScreen = mapOf(
+            "menu_open.png" to (0.99 to Region(2300, 1240, 200, 60)),
+            "menu_close.png" to (0.99 to Region(2300, 900, 200, 60)),
+            "menu_formation.png" to (0.99 to Region(700, 1250, 140, 60)),
+        )
+        assertEquals(Location(2400, 930), r.tap("menu.toggle"))
+        assertEquals(Location(770, 1200), r.tap("menu.formation"))
+        assertNull(r.resolve("menu.shop"))
+    }
+
+    @Test
     fun `unknown refs resolve to nothing`() {
         assertNull(resolver().resolve("battle.skill.D1"))
         assertNull(resolver().resolve("master.skill.4"))
@@ -80,7 +104,7 @@ class RefResolverTest {
 
     @Test
     fun `every ref in the default keymap resolves`() {
-        matcher.onScreen = mapOf("battle_menu.png" to (0.95 to Region(2300, 380, 40, 40)))
+        matcher.onScreen = allOnScreen
         val r = resolver()
         val keymap = KeymapCodec.decode(java.io.File("../app/src/main/assets/keymaps/default.json").readText())
         val refs = keymap.screens.values.flatMap { it.values }.flatMap { a ->
@@ -96,7 +120,7 @@ class RefResolverTest {
 
     @Test
     fun `every listed ref resolves`() {
-        matcher.onScreen = mapOf("battle_menu.png" to (0.95 to Region(2300, 380, 40, 40)))
+        matcher.onScreen = allOnScreen
         val r = resolver()
         RefResolver.names.forEach { assertIs<RefTarget>(r.resolve(it), it) }
         assertEquals(RefResolver.names.size, RefResolver.names.toSet().size)

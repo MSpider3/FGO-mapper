@@ -47,6 +47,10 @@ enum class Screen(val key: String) {
     SUPPORT("support"),
     PARTY("party"),
     QUEST_MENU("quest_menu"),
+    MENU_BAR("menu_bar"),
+    MENU_LIST("menu_list"),
+    SUPPORT_SETUP("support_setup"),
+    GAME_OPTIONS("game_options"),
     OTHER("other");
 
     companion object {

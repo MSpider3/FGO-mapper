@@ -10,6 +10,7 @@
       "DPAD_DOWN": { "swipe": [[-1250, 845], [-1250, 595]], "anchor": "right" },
       "DPAD_LEFT": { "swipe": [[-200, 560], [200, 560]], "anchor": "center" },
       "DPAD_RIGHT": { "swipe": [[200, 560], [-200, 560]], "anchor": "center" },
+      "M": { "ref": "menu.toggle" },
       "F1": { "mapper": "toggle_labels" },
       "F9": { "mapper": "toggle_record" },
       "SCROLL_LOCK": { "mapper": "pause" },
@@ -77,6 +78,34 @@
       "1": { "ref": "quest.first" },
       "2": { "ref": "quest.second" },
       "ENTER": { "ref": "quest.first" }
+    },
+    "menu_bar": {
+      "1": { "ref": "menu.terminal" },
+      "2": { "ref": "menu.formation" },
+      "3": { "ref": "menu.enhance" },
+      "4": { "ref": "menu.summon" },
+      "5": { "ref": "menu.shop" },
+      "6": { "ref": "menu.friends" },
+      "7": { "ref": "menu.my_room" }
+    },
+    "menu_list": {
+      "1": { "tap": [-840, 315], "anchor": "right" },
+      "2": { "tap": [-840, 615], "anchor": "right" },
+      "3": { "tap": [-840, 915], "anchor": "right" },
+      "4": { "tap": [-840, 1220], "anchor": "right" }
+    },
+    "support_setup": {
+      "DPAD_LEFT": { "tap": [-1230, 720], "anchor": "center" },
+      "DPAD_RIGHT": { "tap": [1230, 720], "anchor": "center" }
+    },
+    "game_options": {
+      "SPACE": { "tap": [950, 720], "anchor": "center" },
+      "PAGE_UP": { "swipe": [[950, 240], [950, 940]], "anchor": "center" },
+      "PAGE_DOWN": { "swipe": [[950, 940], [950, 240]], "anchor": "center" },
+      "DPAD_UP": { "swipe": [[950, 595], [950, 845]], "anchor": "center" },
+      "DPAD_DOWN": { "swipe": [[950, 845], [950, 595]], "anchor": "center" },
+      "DPAD_LEFT": { "swipe": [[1000, 560], [900, 560]], "anchor": "center" },
+      "DPAD_RIGHT": { "swipe": [[900, 560], [1000, 560]], "anchor": "center" }
     }
   }
 }

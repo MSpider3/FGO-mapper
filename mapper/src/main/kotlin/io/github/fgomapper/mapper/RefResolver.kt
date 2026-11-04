@@ -2,6 +2,7 @@ package io.github.fgomapper.mapper
 
 import io.github.fate_grand_automata.scripts.IImageLoader
 import io.github.fate_grand_automata.scripts.IScriptMessages
+import io.github.fate_grand_automata.scripts.Images
 import io.github.fate_grand_automata.scripts.ScriptLog
 import io.github.fate_grand_automata.scripts.ScriptNotify
 import io.github.fate_grand_automata.scripts.locations.Locations
@@ -12,6 +13,7 @@ import io.github.fate_grand_automata.scripts.models.ServantTarget
 import io.github.fate_grand_automata.scripts.models.Skill
 import io.github.lib_automata.AutomataApi
 import io.github.lib_automata.Location
+import io.github.lib_automata.Region
 
 /** Where a ref points, in FGA script space. */
 sealed interface RefTarget {
@@ -34,6 +36,18 @@ class RefResolver(
     private val questFirst = with(locations) { Location(-900, 440).xFromRight() }
 
     private val abc = listOf("A", "B", "C")
+
+    // The menu bar's labels along the bottom, and MENU / CLOSE in the bottom-right corner.
+    private val menuLabelRegion = Region(0, 1120, locations.scriptArea.width, 320)
+    private val menuCornerRegion = with(locations) { Region(-700, 760, 700, 680).xFromRight() }
+
+    // Refs that tap a template found on the current frame; no match, no tap. The menu bar has a
+    // seventh or eighth icon during events, so its icons are found by label, not by position.
+    private val found: Map<String, () -> RefTarget?> = buildMap {
+        MENU_ICONS.forEach { (n, image) -> put("menu.$n") { find(menuLabelRegion, image)?.let { tap(it + LABEL_TO_ICON) } } }
+        // CLOSE when the bar is open, else MENU: one key opens and closes it wherever MENU shows.
+        put(MENU_TOGGLE) { (find(menuCornerRegion, Images.MenuClose) ?: find(menuCornerRegion, Images.MenuOpen))?.let(::tap) }
+    }
 
     private val fixed: Map<String, () -> RefTarget> = buildMap {
         put("battle.attack") { tap(battle.attackClick) }
@@ -71,6 +85,7 @@ class RefResolver(
     /** Null for an unknown ref, or a `master.*` ref while `battle_menu` isn't on screen. */
     fun resolve(name: String): RefTarget? {
         fixed[name]?.let { return it() }
+        found[name]?.let { return it() }
         val skill = when (name) {
             "master.open" -> null
             "master.skill.1" -> Skill.Master.A
@@ -102,11 +117,21 @@ class RefResolver(
 
     private fun tap(at: Location) = RefTarget.Taps(listOf(at))
 
+    private fun find(region: Region, image: Images) = with(api) { region.find(images[image]) }?.region?.center
+
     companion object {
         private const val SUPPORT_SWIPE = "support.list.swipe"
         private const val SUPPORT_SWIPE_REVERSE = "support.list.swipe.reverse"
         private val SUPPORT_REVERSE_SHIFT = Location(150, 150)
         private val QUEST_ROW = Location(0, 375)
+        private const val MENU_TOGGLE = "menu.toggle"
+        private val MENU_ICONS = listOf(
+            "terminal" to Images.MenuTerminal, "formation" to Images.MenuFormation, "enhance" to Images.MenuEnhance,
+            "summon" to Images.MenuSummon, "shop" to Images.MenuShop, "friends" to Images.MenuFriends, "my_room" to Images.MenuMyRoom,
+        )
+
+        // The icon sits above its label; the label itself sits on the bar's lower edge.
+        private val LABEL_TO_ICON = Location(0, -80)
 
         /** Refs that resolve to a swipe; known without a frame, so the key gate can treat them as repeatable. */
         val swipeRefs = setOf(SUPPORT_SWIPE, SUPPORT_SWIPE_REVERSE)
@@ -130,6 +155,8 @@ class RefResolver(
             add(SUPPORT_SWIPE)
             add(SUPPORT_SWIPE_REVERSE)
             add("story.skip")
+            MENU_ICONS.forEach { add("menu.${it.first}") }
+            add(MENU_TOGGLE)
         }
     }
 }

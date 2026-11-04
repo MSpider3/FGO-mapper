@@ -268,12 +268,17 @@ val classifierImages = mapOf(
             "result/01.png", "battle-result/battle-result-bond.png", "result_drops/01.png", "battle-result/battle-result-drops.png",
         ),
         "quest_menu" to listOf("quest/quest-list.png", "quest_list/01.png", "quest_list/02-wide.png", "quest_list/03-wide.png"),
+        "menu_bar" to listOf("main_menu/01.png", "main_menu/02-wide.png"),
+        "menu_list" to listOf("formation_menu/02-wide.png", "enhance_menu/02-wide.png"),
+        "support_setup" to listOf("support_setup/01-wide.png"),
+        "game_options" to listOf("game_options/01.png", "game_options/02-wide.png"),
         "other" to listOf(
-            "title/01.png", "loading_tips/01.png", "np_animation/01.png", "main_menu/01.png", "map/01.png",
+            "title/01.png", "loading_tips/01.png", "np_animation/01.png", "map/01.png",
             "summon/01.png", "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png",
-            "my_room/01.png", "enhance_menu/01.png",
+            // Tutorial screens: the dimmed overlay hides the Formation / Enhancement titles.
+            "my_room/01.png", "enhance_menu/01.png", "formation_menu/01.png",
             // A3, 20:9 phone
-            "present_box/01-wide.png", "servant_list/01-wide.png", "event_map/01-wide.png", "support_setup/01-wide.png",
+            "present_box/01-wide.png", "servant_list/01-wide.png", "event_map/01-wide.png",
             "shop/01-wide.png", "terminal/02-wide.png",
         ),
     ),
@@ -296,12 +301,17 @@ val classifierImages = mapOf(
         "story" to listOf("story/01.png", "dialog_skip/01.png"),
         "result" to listOf("result/01.png", "result_drops/01.png"),
         "quest_menu" to listOf("quest_list/01.png", "quest_list/02.png", "quest_list/03.png", "quest_list/04-wide.png", "quest_list/05-wide.png"),
+        "menu_bar" to listOf("main_menu/01.png", "main_menu/02.png", "main_menu/03-wide.png"),
+        "menu_list" to listOf("enhance_menu/02-wide.png", "formation_menu/02-wide.png"),
+        "support_setup" to listOf("support_setup/01-wide.png"),
+        "game_options" to listOf("game_options/01.png", "game_options/02-wide.png"),
         "other" to listOf(
-            "title/01.png", "loading_tips/01.png", "main_menu/01.png", "map/01.png", "summon/01.png",
+            "title/01.png", "loading_tips/01.png", "map/01.png", "summon/01.png",
             "terminal/01.png", "dialog_login_bonus/01.png", "name_entry/01.png", "my_room/01.png",
+            // Tutorial: the dimmed overlay hides the Enhancement title.
             "enhance_menu/01.png", "shop/01.png", "friend_list/01.png", "map/02.png",
             // A3, 20:9 phone
-            "enhance_menu/02-wide.png", "event_map/01-wide.png", "formation_menu/02-wide.png", "present_box/02-wide.png",
+            "event_map/01-wide.png", "present_box/02-wide.png",
             "servant_list/01-wide.png", "shop/02-wide.png", "summon/02-wide.png", "terminal/02-wide.png",
         ),
     ),

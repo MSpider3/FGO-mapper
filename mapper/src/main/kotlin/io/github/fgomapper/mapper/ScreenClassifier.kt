@@ -38,11 +38,13 @@ object NoMessages : IScriptMessages {
 /**
  * Ordered template checks on one frame, first hit wins (docs/screen-detection.md §2).
  * The caller holds the frame steady (FGA `useSameSnapIn`) around [classify].
+ * [titles] matches the white-text title templates against a thresholded frame.
  */
 class ScreenClassifier(
     private val matcher: ImageMatcher,
     private val images: IImageLoader,
     private val locations: Locations,
+    private val titles: ImageMatcher,
 ) {
     private var lastFrame: Long? = null
     private var last = Screen.OTHER
@@ -71,6 +73,12 @@ class ScreenClassifier(
     // bigger and it stops matching.
     private val questApRegion = with(locations) { Region(-1300, 150, 400, 1150).xFromRight() }
 
+    // The open menu bar's CLOSE: x≈-470 from the right, y≈900 on the phone; slack for 16:9.
+    private val menuCloseRegion = with(locations) { Region(-700, 760, 700, 400).xFromRight() }
+
+    // Screen titles, right-aligned at the top; wide screens inset them a little.
+    private val titleRegion = with(locations) { Region(-1120, 0, 1120, 220).xFromRight() }
+
     // Dimmed screens still match (TM_CCOEFF_NORMED ignores brightness), so a screen drawn over
     // another one must come first: cards and the target picker sit over the battle UI.
     private val checks: List<Pair<Screen, () -> Boolean>> = listOf(
@@ -97,7 +105,17 @@ class ScreenClassifier(
         // Close plus a banner's AP cost: Close alone is on most menus (shop included), and FGA's MENU
         // template is outdated and shows on shop and summon too. Close goes first, its region is
         // small. 0.9 because the terminal's Home button scores 0.73 against Close.
+        // Before the screens it opens over (quest lists, Formation, Enhancement).
+        Screen.MENU_BAR to { has(menuCloseRegion, Images.MenuClose) },
         Screen.QUEST_MENU to { has(questCloseRegion, Images.QuestClose, 0.9) && has(questApRegion, Images.QuestAp) },
+        // Titles: 0.75–0.8 on 16:9 Waydroid, which draws them thinner; other screens ≤0.41. Support
+        // Setup goes first: JP サポート編成 contains Formation's 編成 (0.9).
+        Screen.SUPPORT_SETUP to { has(titleRegion, Images.TitleSupportSetup, TITLE_SIMILARITY, titles) },
+        Screen.MENU_LIST to {
+            has(titleRegion, Images.TitleFormation, TITLE_SIMILARITY, titles) ||
+                has(titleRegion, Images.TitleEnhance, TITLE_SIMILARITY, titles)
+        },
+        Screen.GAME_OPTIONS to { has(titleRegion, Images.TitleGameOptions, TITLE_SIMILARITY, titles) },
     )
 
     /** [frameId] identifies the frame; an unchanged frame returns the previous answer without matching. */
@@ -119,8 +137,12 @@ class ScreenClassifier(
         return last
     }
 
-    private fun has(region: Region, image: Images, similarity: Double? = null): Boolean {
+    private fun has(region: Region, image: Images, similarity: Double? = null, with: ImageMatcher = matcher): Boolean {
         matches++
-        return matcher.exists(region, images[image], similarity = similarity)
+        return with.exists(region, images[image], similarity = similarity)
+    }
+
+    private companion object {
+        const val TITLE_SIMILARITY = 0.7
     }
 }

@@ -33,7 +33,7 @@ Play Fate/Grand Order **EN and JP** comfortably with a keyboard (and mouse) on W
 
 ### 4.1 Screen-aware keymap (core)
 
-- The app recognises these FGO screens: `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `party`, `quest_menu` and `other`.
+- The app recognises these FGO screens: `battle`, `cards`, `servant_target`, `skill_confirm`, `story`, `result`, `support`, `party`, `quest_menu`, `menu_bar`, `menu_list`, `support_setup`, `game_options` and `other`.
 - Each screen has its own bindings, layered over a `global` set.
 - Bindings resolve in this order: **current screen, then `global`, then pass the key through.**
 - Design: [docs/screen-detection.md](screen-detection.md), [docs/input-and-keymap.md](input-and-keymap.md).
@@ -101,6 +101,10 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 | support | `1 2` first / second row · `PgUp/PgDn ↑↓` scroll the list |
 | party | `Enter` OK / Start Quest · `← →` previous / next party |
 | quest_menu | `1` / `Enter` first quest, `2` second quest of a map node's quest list |
+| menu_bar | `1–7` Terminal, Formation, Enhancement, Summon, Shop, Friends, My Room (`M` opens and closes the bar anywhere) |
+| menu_list | `1–4` rows of Formation and Enhancement |
+| support_setup | `← →` previous / next support set |
+| game_options | `PgUp/PgDn ↑↓` scroll beside the sliders; `Space` and `← →` are moved off the sliders and do nothing |
 
 ## 6. Acceptance (v1 release)
 

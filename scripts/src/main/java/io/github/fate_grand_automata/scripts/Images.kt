@@ -112,5 +112,22 @@ enum class Images(val path: String) {
 
     // fgomapper: quest list's top-left Close button and a quest banner's AP cost label (screen classifier)
     QuestClose("quest_close.png"),
-    QuestAp("quest_ap.png")
+    QuestAp("quest_ap.png"),
+
+    // fgomapper: the MENU button and the open menu bar's CLOSE, bottom right (screen classifier, menu.toggle ref)
+    MenuOpen("menu_open.png"),
+    MenuClose("menu_close.png"),
+    // fgomapper: menu bar icon labels; the menu.* refs tap the icon above the matched label
+    MenuTerminal("menu_terminal.png"),
+    MenuFormation("menu_formation.png"),
+    MenuEnhance("menu_enhance.png"),
+    MenuSummon("menu_summon.png"),
+    MenuShop("menu_shop.png"),
+    MenuFriends("menu_friends.png"),
+    MenuMyRoom("menu_my_room.png"),
+    // fgomapper: top-right screen titles, white text only (thresholded, so the backdrop behind doesn't count)
+    TitleFormation("title_formation.png"),
+    TitleEnhance("title_enhance.png"),
+    TitleSupportSetup("title_support_setup.png"),
+    TitleGameOptions("title_game_options.png")
 }
