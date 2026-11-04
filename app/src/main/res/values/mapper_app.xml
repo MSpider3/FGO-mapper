@@ -8,11 +8,14 @@
     <string name="mapper_nav_guide">Guide</string>
     <string name="mapper_nav_settings">Settings</string>
 
+    <!-- Shown on the system's Accessibility page for our service -->
+    <string name="mapper_service_description">FGO Mapper reads your key presses and turns them into taps and swipes in Fate/Grand Order (EN and JP). One key press makes one tap or swipe; it never plays on its own. It checks which app is in front so keys only work in the game. If keys stop working, turn this off and on again, and allow the app to run without battery limits.</string>
+
     <!-- Setup checklist (ui-design §3.1) -->
     <string name="mapper_setup_title">Set up FGO Mapper</string>
     <string name="mapper_setup_intro">Two permissions and you are ready. Each step turns green when it is done.</string>
     <string name="mapper_setup_accessibility">Keyboard access</string>
-    <string name="mapper_setup_accessibility_body">Turn on FGO Mapper in Accessibility. It lets the app read your key presses and tap the game for you. It only reads which app is in front, never what is on other screens.</string>
+    <string name="mapper_setup_accessibility_body">Turn on FGO Mapper in Accessibility. It lets the app read your key presses and tap the game for you. It only reads which app is in front, never what is on other screens.\n\nOn some phones FGO Mapper is under \"Downloaded apps\" or \"Installed apps\". Your phone may show a warning with a countdown before OK works; that is normal for any accessibility app.</string>
     <string name="mapper_setup_accessibility_action">Open settings</string>
     <string name="mapper_setup_restricted">Switch greyed out?</string>
     <string name="mapper_setup_restricted_body">Android blocks this switch for apps installed from a file. Open App info, tap ⋮ (top right), choose \"Allow restricted settings\", then try again.</string>

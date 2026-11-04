@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -96,7 +97,7 @@ fun KeymapsScreen(vm: KeymapsViewModel, openScreen: (KeymapServer, Screen) -> Un
                 ListItem(
                     headlineContent = { Text(stringResource(screenTitle(screen))) },
                     trailingContent = {
-                        Row {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(pluralStringResource(R.plurals.mapper_keymaps_keys, count, count))
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                         }

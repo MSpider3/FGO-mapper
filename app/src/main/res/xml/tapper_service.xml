@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- fgomapper: key filtering, plus window list + focus for foreground and IME detection (input-and-keymap.md §1) -->
+<!-- fgomapper: key filtering, plus window list + focus for foreground and IME detection (input-and-keymap.md §1); our own description -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
@@ -7,4 +7,4 @@
     android:canRequestFilterKeyEvents="true"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
-    android:description="@string/tapper_service_description" />
+    android:description="@string/mapper_service_description" />

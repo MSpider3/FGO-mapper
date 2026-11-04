@@ -247,7 +247,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 **Notes:**
 - App UI ✅ 2026-11-03: `MainActivity` shows `MapperApp` (Home, Keys, Videos, Guide, Settings) instead of FGA's screens. Setup checklist, Home, a beginner Guide, Settings and Licenses per [ui-design.md](ui-design.md) §3 "Built" notes. FGA's main, onboarding and "More options" screens are deleted, and with them the YouTube/Discord/donate links and the storage-folder picker (recordings go through MediaStore).
   - Checked on Waydroid: wide (1920×1040, rail) and phone-sized portrait (`wm size 1080x2400`, `wm density 440`, bar) for Home, Guide, Settings, Licenses, timing, setup, Keys and Videos.
-  - Not checked on the phone (it was unplugged).
+  - Phone (Xiaomi, Android 15, fresh install) 2026-11-05: every setup step from the app's own buttons (notifications dialog, Xiaomi's battery page, mic dialog, Accessibility → Downloaded apps → switch → Xiaomi's 8 s "Danger" dialog), Home in portrait and landscape, Start detection (hero turns to the flower shape), all tabs, "FGO EN" opens the game with the bubble. Fixes from it: setup text names "Downloaded apps" and the warning dialog; the service's Accessibility description is ours, not FGA's (it listed CN/TW/KR); key counts centred in Keys.
 - Left: R8 signed release build, README screenshots, the remaining settings groups, seed colours for API < 31, the full manual test plan, S7 #4.
 
 ---
