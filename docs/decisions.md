@@ -169,3 +169,26 @@ Each entry is final until a later ADR replaces it. To change a decision, add a n
 **Consequences.**
 - A beta in the app. Move to stable 1.5.x as soon as it ships (then drop the override once the BOM maps to it).
 - Two FGA call sites needed `// fgomapper:` fixes: `FineTuneSetter` (the `Slider(value, …, thumb, track)` overload is gone, so it uses `SliderState`) and `OnboardingItems` (`ExposedDropdownMenu` is now a scope extension that needs an import).
+
+## ADR-012 — Keyboard cursor for screens without keys
+
+**Status:** accepted (2026-11-05)
+
+**Context.**
+- The user wants the whole game playable by keyboard alone: summons, servant and Command Card enhancement, shop, present box, popups.
+- Per-screen keys cover battle, cards, quests, support and the menus. Many other screens (and every new event screen) have no keys, so they still needed the mouse ([SPEC](SPEC.md) acceptance 1 said "plus the mouse for menus").
+- Binding every button on every screen is a lot of templates and gets stale with each event.
+
+**Decision.**
+- A global toggle (`F3`, `{ "mapper": "toggle_cursor" }`) shows a pointer ring on the game.
+- While it is on, the arrows move it 40 script px (`Shift` 200) and plain `Enter` taps once under it. These keys win over every screen binding; all other keys keep working.
+- The pointer lives in `KeyRouterCore` (main thread) in script space; it starts at the game-area centre and stays where it was left. Moves don't touch the game, so they skip the worker.
+- Dedicated screen keys are still added where the cursor is slow (common popups, summon, enhancement).
+
+**Why it fits ADR-007.**
+- Moving the pointer sends nothing to the game. `Enter` is one tap per press, at a point the player chose. No loops, no timers.
+
+**Consequences.**
+- Every screen is reachable by keys, at the cost of a few presses on screens without their own keys.
+- With the cursor on, the arrow pans and scrolls and the battle `Enter` (attack) are unavailable until `F3` turns it off.
+- A user keymap saved before this change has no `F3` (new keys on existing screens aren't merged); Reset or adding the binding restores it.

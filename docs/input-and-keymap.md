@@ -31,6 +31,7 @@ fun shouldConsume(e: KeyInput, s: GateState, km: Keymap): Boolean = when {
     !s.fgoForeground                 -> false
     s.imeVisible                     -> false                 // name entry, chat
     s.paused                         -> false
+    s.cursorOn && isCursorKey(e.chord) -> true             // arrows, Shift+arrows, Enter (ADR-012)
     e.isRepeat && !km.isRepeatable(e.chord) -> km.isBoundAnywhere(e.chord) // swallow repeats of bound keys
     else                             -> km.isBoundAnywhere(e.chord)
 }
@@ -42,6 +43,7 @@ The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
 - **Repeats** (`repeatCount > 0`) follow their first DOWN: if it passed, they pass; if it was consumed, they're consumed. Of those, repeatable chords (bound on any screen to a `swipe`, or to a swipe ref: `RefResolver.swipeRefs`, the `support.list.swipe*` pair) act at most once per 400 ms. The worker drops a repeat whose resolved action isn't a swipe, and any repeat that arrives while a press is still queued or running: one `swipe8` takes about 1 s, so without that a held key would queue swipes that keep scrolling after release. All other repeats are swallowed.
 - **IME visible:** `getWindows()` contains a window with `type == AccessibilityWindowInfo.TYPE_INPUT_METHOD`, **or** the input-focused node (`findFocus(FOCUS_INPUT)`) is editable. The second check covers Waydroid with a physical keyboard, where the soft keyboard view stays hidden while FGO's Unity input strip (an EditText) has focus ([screen-catalog.md](screen-catalog.md), name entry). Re-checked on every `TYPE_WINDOWS_CHANGED` / `TYPE_WINDOW_STATE_CHANGED` while FGO is foreground; changes log `FgoMapper/Ime: visible=… imeWindow=… editableFocus=…`.
 - **FGO foreground:** the top `TYPE_APPLICATION` window (highest `layer` in `getWindows()`) belongs to one of the two FGO packages; only its root node's package name is read. Re-checked on every `TYPE_WINDOW_STATE_CHANGED` and `TYPE_WINDOWS_CHANGED`. Overlays, the IME and the shade aren't application windows, and our own `MainActivity` is one, so the app's screens (the binding sheet's key field, text fields) get every key. The last event's package was the rule until A3: on a Xiaomi phone the game toolbar (`com.miui.securitycenter`) and floating Notes send window-state events while FGO stays in front, which turned the mapper off a moment after FGO opened. Without a window list the event package is the fallback, ignoring `com.android.systemui`, the enabled IMEs and our own package (except `MainActivity`, told apart by the event's class name).
+- **Cursor ([ADR-012](decisions.md)):** the chord bound to `{ "mapper": "toggle_cursor" }` in `global` shows or hides the pointer. While it is on, arrows (plain or `Shift`) move it on the main thread with no gesture; held arrows keep moving it on every key repeat (no 400 ms limit: a move sends nothing to the game). Plain `Enter` sends the worker one tap at the pointer, ignoring the screen's bindings. Other keys behave as usual.
 - **Pause:** the chord bound to `{ "mapper": "pause" }` in `global` toggles on its DOWN, in any app.
 - **Privacy:** key names are logged only while FGO is foreground and no IME is visible (`KeyRouterCore.mayLog`).
 - **Modifiers:** `KeyChord(keyCode, ctrl, shift, alt, meta)`. Lock states (Caps, Num) are ignored.
@@ -58,7 +60,7 @@ The gate above decides a **first** DOWN. `KeyRouterCore.onKey` (`:mapper`) adds:
 | `swipe` | FGA `swipe8`: 200 ms down, slow `continueStroke` segments over the `swipeDuration` pref (300 ms), 400 ms hold, lift (no fling); Android 7 gets FGA's single-stroke `swipe7` |
 | `taps` | each tap, then a 300 ms gap (FGA `clickWaitTime`); at most 4 taps |
 | `back` | `performGlobalAction(GLOBAL_ACTION_BACK)` |
-| `mapper` | `toggle_labels`, `toggle_record`, `pause`, `edit`, `toggle_detection`: handled in-app, no gesture |
+| `mapper` | `toggle_labels`, `toggle_record`, `pause`, `edit`, `toggle_detection`, `toggle_cursor`: handled in-app, no gesture |
 
 Outside a script run there is no `ScriptComponent`, so `GestureExecutor` builds the same chain per gesture: `CutoutManager.getCutoutAppliedRegion()` → `FgoGameAreaManager` → `RealScale` → `RealTransformer.toScreen`. Anchors add `scriptArea.center.x` / `scriptArea.right`, the same math as FGA's `ScriptAreaTransforms`.
 
@@ -152,6 +154,7 @@ Refs resolve through FGA's location code, so defaults stay correct on every aspe
 | | `F9` | toggle recording |
 | | `SCROLL_LOCK` | pause/resume mapper |
 | | `F2` | toggle detection (start asks consent) |
+| | `F3` | keyboard cursor on/off: arrows move it (`Shift` ×5), `Enter` taps under it ([ADR-012](decisions.md)) |
 | **battle** | `1 2 3` | `battle.skill.A1..A3` |
 | | `4 5 6` | `battle.skill.B1..B3` |
 | | `7 8 9` | `battle.skill.C1..C3` |

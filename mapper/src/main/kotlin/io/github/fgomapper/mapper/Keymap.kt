@@ -72,6 +72,7 @@ enum class MapperCommand(val key: String) {
     TOGGLE_RECORD("toggle_record"),
     PAUSE("pause"),
     EDIT("edit"),
+    TOGGLE_CURSOR("toggle_cursor"),
     TOGGLE_DETECTION("toggle_detection");
 
     companion object {
@@ -105,6 +106,10 @@ class Keymap(val screens: Map<Screen, Map<KeyChord, Action>>) {
     /** The chord bound to `mapper: pause` in `global`; it is handled even outside FGO. */
     val pauseChord: KeyChord? =
         screens[Screen.GLOBAL]?.entries?.firstOrNull { (it.value as? Action.Mapper)?.command == MapperCommand.PAUSE }?.key
+
+    /** The chord bound to `mapper: toggle_cursor` in `global`; the key gate flips the cursor on it. */
+    val cursorChord: KeyChord? =
+        screens[Screen.GLOBAL]?.entries?.firstOrNull { (it.value as? Action.Mapper)?.command == MapperCommand.TOGGLE_CURSOR }?.key
 
     /** The screen's own binding first, then `global`. */
     fun resolve(screen: Screen, chord: KeyChord): Action? =

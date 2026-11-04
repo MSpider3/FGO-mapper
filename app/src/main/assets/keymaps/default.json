@@ -12,6 +12,7 @@
       "DPAD_RIGHT": { "swipe": [[200, 560], [-200, 560]], "anchor": "center" },
       "M": { "ref": "menu.toggle" },
       "F1": { "mapper": "toggle_labels" },
+      "F3": { "mapper": "toggle_cursor" },
       "F9": { "mapper": "toggle_record" },
       "SCROLL_LOCK": { "mapper": "pause" },
       "F2": { "mapper": "toggle_detection" }

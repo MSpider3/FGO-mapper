@@ -5,6 +5,8 @@ import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fgomapper.capture.CaptureService
 import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.mapper.FreshFrameGate
+import io.github.fgomapper.mapper.Anchor
+import io.github.fgomapper.mapper.Point
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.Keycaps
 import io.github.fgomapper.mapper.Keymap
@@ -32,8 +34,11 @@ import timber.log.Timber
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-/** One consumed key press. [loggable] is the privacy verdict taken at key time. */
-class KeyPress(val chord: KeyChord, val repeat: Boolean, val loggable: Boolean)
+/**
+ * One consumed key press. [loggable] is the privacy verdict taken at key time. [cursorTap] is set
+ * for Enter while the keyboard cursor is on: one tap there instead of the keymap's action.
+ */
+class KeyPress(val chord: KeyChord, val repeat: Boolean, val loggable: Boolean, val cursorTap: Point? = null)
 
 /**
  * Single thread, FIFO, at most [QUEUE_DEPTH] waiting presses. Each action runs to gesture
@@ -110,6 +115,10 @@ class MapperWorker(
     }
 
     private fun run(press: KeyPress) {
+        press.cursorTap?.let { at ->
+            if (press.loggable) Timber.tag(TAG).i("%s → cursor tap %d,%d", press.chord, at.x, at.y)
+            return execute(Plan.Taps(listOf(at to Anchor.LEFT)))
+        }
         val (screen, detection) = classify(waitFresh = true)
         val action = keymap().resolve(screen, press.chord) ?: return
         // Repeats only scroll (input-and-keymap §2).
@@ -207,6 +216,8 @@ class MapperWorker(
                 MapperCommand.TOGGLE_LABELS -> overlay.labelsVisible.update { !it }
                 MapperCommand.TOGGLE_RECORD -> CaptureService.toggleRecording(context, KeymapServer.of(server()))
                 MapperCommand.EDIT -> onEdit()
+                // KeyRouterCore flipped it on the main thread; KeyRouter shows or hides the pointer.
+                MapperCommand.TOGGLE_CURSOR -> Timber.tag(TAG).i("cursor toggled")
             }
         }
     }

@@ -107,6 +107,7 @@
     <string name="mapper_guide_k_space">Tap the middle (continue, skip text)</string>
     <string name="mapper_guide_k_esc">Back (close a menu)</string>
     <string name="mapper_guide_k_menu">Open or close the MENU bar</string>
+    <string name="mapper_guide_k_cursor">Keyboard cursor on or off. Arrows move it (Shift moves further), Enter taps under it. Reaches any button that has no key of its own</string>
     <string name="mapper_guide_k_scroll">Scroll lists (long, short)</string>
     <string name="mapper_guide_k_pan">Move sideways on maps</string>
     <string name="mapper_guide_k_labels">Show or hide key labels</string>

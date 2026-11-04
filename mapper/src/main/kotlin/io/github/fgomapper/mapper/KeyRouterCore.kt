@@ -21,6 +21,9 @@ class KeyRouterCore(
     var paused = false
         private set
 
+    /** Flipped here, on the main thread, so the very next key already sees it (like pause). */
+    val cursor = KeyboardCursor()
+
     /** The pause key, or the overlay toolbar's Pause. */
     fun togglePause() {
         paused = !paused
@@ -39,6 +42,7 @@ class KeyRouterCore(
         !fgoForeground -> false
         imeVisible -> false
         paused -> false
+        cursor.on && KeyboardCursor.handles(chord) -> true
         else -> keymap.isBoundAnywhere(chord)
     }
 
@@ -59,6 +63,8 @@ class KeyRouterCore(
 
         if (repeat) {
             if (key !in consumedDowns) return Verdict.PASS
+            // A held arrow keeps moving the cursor; that's no game action, so no repeat limit.
+            if (cursor.on && !paused && KeyboardCursor.isMove(chord)) return Verdict.ACT
             if (!keymap.isRepeatable(chord) || paused) return Verdict.CONSUME
             val last = lastFired[key]
             if (last != null && nowMs - last < REPEAT_INTERVAL_MS) return Verdict.CONSUME
@@ -73,6 +79,7 @@ class KeyRouterCore(
         consumedDowns += key
         lastFired[key] = nowMs
         if (chord == keymap.pauseChord) togglePause()
+        if (chord == keymap.cursorChord) cursor.toggle()
         return Verdict.ACT
     }
 

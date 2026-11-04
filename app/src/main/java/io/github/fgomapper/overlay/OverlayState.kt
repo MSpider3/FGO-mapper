@@ -26,6 +26,9 @@ class OverlayState {
 
     val labels = MutableStateFlow(Labels(Screen.GLOBAL, emptyList()))
 
+    /** The keyboard cursor's screen px while it is on (ADR-012), else null. */
+    val cursor = MutableStateFlow<Location?>(null)
+
     /** Edit mode is open: its layer replaces the labels, so the classify loop stops (the screen stays put). */
     val editing = MutableStateFlow(false)
 

@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -330,6 +331,25 @@ fun LabelLayer(state: OverlayState) {
                 }
             }
         }
+        // The keyboard cursor shows whether or not the labels do.
+        val cursor by state.cursor.collectAsState()
+        val fgo by state.fgoForeground.collectAsState()
+        val paused by state.paused.collectAsState()
+        val editing by state.editing.collectAsState()
+        cursor?.takeIf { fgo && !paused && !editing }?.let { CursorRing(Offset(it.x - origin.x, it.y - origin.y)) }
+    }
+}
+
+/** The keyboard cursor: a ring with a dot where Enter taps, outlined so it shows on light and dark art. */
+@Composable
+private fun CursorRing(at: Offset) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(Modifier.fillMaxSize()) {
+        val radius = 18.dp.toPx()
+        drawCircle(colors.surface, radius, at, style = Stroke(6.dp.toPx()))
+        drawCircle(colors.primary, radius, at, style = Stroke(3.dp.toPx()))
+        drawCircle(colors.surface, 5.dp.toPx(), at)
+        drawCircle(colors.primary, 3.dp.toPx(), at)
     }
 }
 

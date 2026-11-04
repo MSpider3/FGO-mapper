@@ -19,6 +19,7 @@ class KeyRouterCoreTest {
                 space to Action.Tap(Point(1280, 720)),
                 pgDn to Action.Swipe(Point(1280, 1070), Point(1280, 370)),
                 pause to Action.Mapper(MapperCommand.PAUSE),
+                KeyChord("F3") to Action.Mapper(MapperCommand.TOGGLE_CURSOR),
             ),
             Screen.BATTLE to mapOf(KeyChord("1") to Action.Ref("battle.skill.A1")),
         )
@@ -118,5 +119,34 @@ class KeyRouterCoreTest {
         assertFalse(core.mayLog(fgoForeground = false, imeVisible = false))
         assertFalse(core.mayLog(fgoForeground = true, imeVisible = true))
         assertFalse(core.mayLog(fgoForeground = false, imeVisible = true))
+    }
+
+    @Test
+    fun `cursor takes arrows and Enter only while on`() {
+        val core = KeyRouterCore(keymap)
+        val left = KeyChord("DPAD_LEFT")
+        val enter = KeyChord("ENTER")
+        assertFalse(core.shouldConsume(left, true, false)) // unbound, cursor off
+        assertEquals(ACT, core.down(KeyChord("F3")))
+        assertTrue(core.cursor.on)
+        assertTrue(core.shouldConsume(left, true, false))
+        assertTrue(core.shouldConsume(KeyChord("DPAD_UP", shift = true), true, false))
+        assertTrue(core.shouldConsume(enter, true, false))
+        assertFalse(core.shouldConsume(KeyChord("ENTER", ctrl = true), true, false))
+        assertFalse(core.shouldConsume(left, true, true)) // a text field gets it
+        assertFalse(core.shouldConsume(left, false, false)) // FGO not in front
+
+        assertEquals(ACT, core.down(left))
+        assertEquals(ACT, core.repeat(left, 10)) // held arrows keep moving, no 400 ms limit
+        assertEquals(ACT, core.repeat(left, 20))
+        core.up(left)
+        assertEquals(ACT, core.down(enter, 30))
+        assertEquals(CONSUME, core.repeat(enter, 40)) // one tap per press
+        core.up(enter)
+
+        core.up(KeyChord("F3"))
+        assertEquals(ACT, core.down(KeyChord("F3")))
+        assertFalse(core.cursor.on)
+        assertEquals(PASS, core.down(left))
     }
 }

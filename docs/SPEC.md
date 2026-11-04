@@ -9,7 +9,7 @@ Background: [RESEARCH.md](RESEARCH.md). How it's built: [docs/architecture.md](a
 
 ## 1. Goal
 
-Play Fate/Grand Order **EN and JP** comfortably with a keyboard (and mouse) on Waydroid, and on Android phones with a keyboard. The same key does the right thing on each game screen. Key labels stay hidden until you ask to see them.
+Play Fate/Grand Order **EN and JP** comfortably with a keyboard alone on Waydroid, and on Android phones with a keyboard. The same key does the right thing on each game screen. Key labels stay hidden until you ask to see them.
 
 ## 2. Users and platforms
 
@@ -108,7 +108,7 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 
 ## 6. Acceptance (v1 release)
 
-1. On Waydroid, both servers, a full 3-wave Free Quest can be played with the keyboard only (plus the mouse for menus), using the default keymap.
+1. On Waydroid, both servers, a full 3-wave Free Quest can be played with the keyboard only, using the default keymap. Screens without their own keys are reached with the keyboard cursor (`F3`, [ADR-012](decisions.md)).
 2. The labels toggle shows chips within ±20 script px of their buttons on every v1 screen, on EN and JP.
 3. Key-press-to-tap latency is ≤ 150 ms (p95) on Waydroid, measured from the `onKeyEvent` timestamp to the gesture's completion callback.
 4. Typing a name in the tutorial name-entry screen works with the mapper running.

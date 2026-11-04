@@ -84,6 +84,7 @@ private val topics = listOf(
             KeyRow(listOf("←", "→"), R.string.mapper_guide_k_pan),
             KeyRow(listOf("F1"), R.string.mapper_guide_k_labels),
             KeyRow(listOf("F2"), R.string.mapper_guide_k_detection),
+            KeyRow(listOf("F3"), R.string.mapper_guide_k_cursor),
             KeyRow(listOf("F9"), R.string.mapper_guide_k_record),
             KeyRow(listOf("ScrLk"), R.string.mapper_guide_k_pause),
         ),

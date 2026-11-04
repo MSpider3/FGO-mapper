@@ -15,13 +15,16 @@ import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.util.CutoutManager
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fgomapper.capture.CaptureService
+import io.github.fgomapper.mapper.Anchor
 import io.github.fgomapper.mapper.KeyChord
+import io.github.fgomapper.mapper.KeyboardCursor
 import io.github.fgomapper.mapper.KeyRouterCore
 import io.github.fgomapper.mapper.withScreen
 import io.github.fgomapper.keymap.KeymapRepository
 import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.overlay.OverlayHost
 import io.github.fgomapper.overlay.OverlayState
+import io.github.lib_automata.Location
 import timber.log.Timber
 
 /** The keymap spelling of [event]'s key and held modifiers (lock states ignored). */
@@ -60,6 +63,7 @@ class KeyRouter(private val service: AccessibilityService) {
     private val worker: MapperWorker
     private val state = OverlayState()
     private val overlay: OverlayHost
+    private val gestures: GestureExecutor
     private val main = Handler(Looper.getMainLooper())
     private val editDowns = HashSet<Int>()
 
@@ -67,7 +71,7 @@ class KeyRouter(private val service: AccessibilityService) {
         val deps = EntryPointAccessors.fromApplication(service.applicationContext, Deps::class.java)
         keymaps = deps.keymaps()
         core = KeyRouterCore(keymap())
-        val gestures = GestureExecutor(service, deps.preferences(), deps.cutoutManager())
+        gestures = GestureExecutor(service, deps.preferences(), deps.cutoutManager())
         worker = MapperWorker(
             ::keymap,
             gestures,
@@ -141,10 +145,21 @@ class KeyRouter(private val service: AccessibilityService) {
         val repeat = event.repeatCount > 0
         core.keymap = keymap() // edits and server switches apply from the next key on
         val verdict = core.onKey(chord, down, repeat, event.eventTime, fgo, imeVisible)
-        if (verdict == KeyRouterCore.Verdict.ACT) worker.submit(KeyPress(chord, repeat, core.mayLog(fgo, imeVisible)))
+        if (verdict == KeyRouterCore.Verdict.ACT) {
+            val log = core.mayLog(fgo, imeVisible)
+            when {
+                !core.cursor.on || !KeyboardCursor.handles(chord) -> worker.submit(KeyPress(chord, repeat, log))
+                KeyboardCursor.isMove(chord) -> core.cursor.move(chord, scriptWidth())
+                else -> worker.submit(KeyPress(chord, repeat, log, cursorTap = core.cursor.position(scriptWidth())))
+            }
+        }
         state.paused.value = core.paused // the pause key flips it in onKey
+        state.cursor.value = if (core.cursor.on) gestures.toScreen(core.cursor.position(scriptWidth()), Anchor.LEFT) else null
         return verdict != KeyRouterCore.Verdict.PASS
     }
+
+    // Plain math on the current game area: rotation and window changes apply on the next key.
+    private fun scriptWidth() = gestures.toScript(Location()).second
 
     fun onAccessibilityEvent(event: AccessibilityEvent) {
         when (event.eventType) {

@@ -231,6 +231,11 @@ All overlay windows are `TYPE_ACCESSIBILITY_OVERLAY`, added through `TapperServi
 - **Show and hide:** fade + scale 0.9 → 1, using the motion scheme's fast effects spec.
 - **Refresh:** keycaps update when the classifier result changes (330 ms loop while visible). They crossfade, they don't jump.
 
+### 4.2.1 Keyboard cursor
+
+- A ring drawn on the label layer (so it never takes touches) while `F3` has the cursor on: 18 dp radius, a 6 dp `surface` stroke under a 3 dp `primary` stroke, and a `primary` centre dot, so it shows on dark and bright art.
+- Shown even when the keycaps are hidden; hidden while paused, in edit mode or outside FGO.
+
 ### 4.3 Bubble toolbar
 
 A **HorizontalFloatingToolbar** (vibrant colors) next to the bubble, on the side away from the nearest edge:
