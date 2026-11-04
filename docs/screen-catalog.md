@@ -285,3 +285,34 @@ After the tutorial's first section the game queues ~10 popups: Total + Consecuti
 - S2 on JP (debug key hook): story `S`, battle `1–9` / `Enter` / `Z X C` / `Tab` / `W`, cards `1–5` / `8`, target picker `1` / `2`, result `Space`, support `PgDn`, `Esc` → back all worked. **Target picker verified:** `screen=servant_target` → `target.servant.A` (542, 636) buffed servant A.
 - **Misclassification:** skill_confirm → `battle`; `Enter` tapped Attack outside the panel and cancelled the skill (fixed after A2: own screen). Also expected gaps: generic dialogs, result_drops, party_confirm → `other` (unbound).
 - Not seen yet: withdraw / continue / game-over, enemy NP gauges, NP card of servant 2, CE / command-code screens, Interludes, event quests, the JP SQ purchase page (deliberately not opened).
+
+## JP phone pass (2026-11-05, real account, look only)
+
+Phone 2400×1080, after a game update. Points here are phone px. Classes are what the live classifier said; screens not in the classifier are `other`, where only the global keys work.
+
+| Screen | Class | Options on screen | Keys checked |
+|---|---|---|---|
+| Title / news web view | other | 引き継ぎ, 端末保存データクリア (bottom left); news ✕, banner ‹ ›, 5 tabs | `Space` enters; `Esc` closes the news |
+| Login / campaign dialogs (×6) | other | only 閉じる; one has a ここをタッチ link | `Esc` closed every one |
+| Terminal | other | お知らせ, 達成したミッション, イベント報酬, banner list (summon pickup first), 期間限定 gifts, デイリーミッション, ロードマップ, MENU | `PgDn` ≈ 1 banner per press |
+| MENU bar | other | **8 icons during this event** (アズライールの廟 between ショップ and フレンド), 最新の記録へ, CLOSE | — (per-icon keys must not assume 7 fixed slots) |
+| 編成 | other | パーティ編成, サポート編成, 霊基一覧, 霊基保管室, オススメサポート編成, 冠位編成, ヘルプ | `PgDn` reaches the last rows |
+| パーティ編成 | party 18 ms | 6 slots, マスター装備, 配置変更, 自動編成, パーティ編集, クラス情報, ヘルプ, 決定 | `→`/`←` party VIII→IX→VIII |
+| サポート編成 | other | SUPPORT SET ◀ ▶, 通常, class slots, 概念礼装配置変更, サポート編集, SET I–VI, 決定 | gap: `←`/`→` are the global pan here, not the set arrows |
+| 霊基一覧 | other | 3 tabs, class ◀ALL▶, フィルター, 絆Lv.順, 降順, まとめてロック/セレクト, プッシュ! | `PgDn` ≈ 2 rows |
+| 強化 | other | 13 rows (サーヴァント強化 … クラススコア) | `PgDn` ≈ 1 row per press |
+| 霊基召喚 | other | banner ‹ ›, ヘルプ, 召喚詳細, 召喚履歴, 所持状況, 1回召喚 (有償) / 1回召喚 (呼符) / 11回召喚, 召喚一覧 | nothing pressed; the pan ran along the top of the summon buttons → moved to `y` 560 |
+| ダ・ヴィンチ工房 | other | 19 rows incl. 聖晶石を購入, 売却 rows, 特殊召喚; 天使のバザールへ | `PgDn` (8 presses to the end); every row spends, stays unbound |
+| アズライールの廟 (event) | other | 地獄の試練, 天使のバザール | — |
+| フレンド&フォロー | other | opens on フレンド依頼 when requests wait: 承認 / 拒否 per row (x ≈ 1980) | no keycap on 承認/拒否; not pressed; no screenshots kept (player names) |
+| マイルーム | other | 12 rows down to タイトル画面へ戻る | `PgDn` (at the bottom the swipe starts on タイトル画面へ戻る; a drag, no tap) |
+| ゲームオプション | other | 解像度, battle rendering 標準/高品質, 音量 sliders… | `↓`, `PgDn` once; stopped before the sliders (scroll would start on one) |
+| プレゼントボックス | other | まとめて受け取る / カード以外 / 対象を選んで, rows with checkboxes | `PgDn` ≈ 2 rows, 0/99 selected (no tick) |
+| マスターミッション | other | デイリー/ウィークリー/エクストラ/限定, 聖晶片交換, 地獄の試練へ | — |
+| カルデアゲート | other | campaign, 曜日クエスト, 幕間の物語, 強化クエスト, アドバンスドクエスト | `PgDn` |
+| 曜日クエスト | quest_menu 49 ms | quest rows (AP, 推奨Lv, ⓘ) | keycaps 1/2 on the first rows |
+| サポート選択 | support 21 ms | class filter, クラス情報, スキル表示切替, リスト更新, ATK順 | `PgDn`; no support picked (the next screen's `Enter` starts the quest) |
+| パスト・カルデア map | other | 『過去』, 第二特異点 nodes, side arrows | `→`/`←` pan (a drag through a node doesn't open it) |
+| 『過去』 quest list | quest_menu 43 ms | one free quest (AP 22) | not opened |
+
+Not seen: battle screens (no battle approved on this account).
