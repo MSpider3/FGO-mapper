@@ -91,7 +91,7 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 
 | Screen | Keys |
 |---|---|
-| global | `Space` tap centre · `Esc` back · `PgUp/PgDn ↑↓` scroll · `← →` pan sideways (maps) · `F1` labels · `F9` record · `ScrollLock` pause |
+| global | `Space` tap centre · `Esc` back · `Backspace` top-left Close · `M` menu · `PgUp/PgDn ↑↓` scroll · `← →` pan sideways (maps) · `F1` labels · `F3` keyboard cursor · `F9` record · `ScrollLock` pause |
 | battle | `1 2 3` / `4 5 6` / `7 8 9` skills of servants A/B/C · `Enter` Attack · `Z X C` enemy target · `Q W E` master skills |
 | cards | `1–5` face cards · `6 7 8` NP A/B/C · `Esc` back |
 | servant_target | `1 2 3` servant A/B/C · `Esc` cancel |
@@ -102,7 +102,7 @@ The default keymap is the same for EN and JP. Full table and ref names: [docs/in
 | party | `Enter` OK / Start Quest · `← →` previous / next party |
 | quest_menu | `1` / `Enter` first quest, `2` second quest of a map node's quest list |
 | menu_bar | `1–7` Terminal, Formation, Enhancement, Summon, Shop, Friends, My Room (`M` opens and closes the bar anywhere) |
-| menu_list | `1–4` rows of Formation and Enhancement |
+| menu_list | `1–4` rows of Formation and Enhancement; `PgUp/PgDn ↑↓` scroll the rows |
 | support_setup | `← →` previous / next support set |
 | game_options | `PgUp/PgDn ↑↓` scroll beside the sliders; `Space` and `← →` are moved off the sliders and do nothing |
 

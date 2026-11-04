@@ -4,6 +4,7 @@
     "global": {
       "SPACE": { "tap": [0, 720], "anchor": "center" },
       "ESCAPE": { "back": true },
+      "DEL": { "tap": [235, 89], "anchor": "left" },
       "PAGE_UP": { "swipe": [[-1250, 240], [-1250, 940]], "anchor": "right" },
       "PAGE_DOWN": { "swipe": [[-1250, 940], [-1250, 240]], "anchor": "right" },
       "DPAD_UP": { "swipe": [[-1250, 595], [-1250, 845]], "anchor": "right" },
@@ -93,7 +94,11 @@
       "1": { "tap": [-840, 315], "anchor": "right" },
       "2": { "tap": [-840, 615], "anchor": "right" },
       "3": { "tap": [-840, 915], "anchor": "right" },
-      "4": { "tap": [-840, 1220], "anchor": "right" }
+      "4": { "tap": [-840, 1220], "anchor": "right" },
+      "PAGE_UP": { "swipe": [[-840, 240], [-840, 940]], "anchor": "right" },
+      "PAGE_DOWN": { "swipe": [[-840, 940], [-840, 240]], "anchor": "right" },
+      "DPAD_UP": { "swipe": [[-840, 595], [-840, 845]], "anchor": "right" },
+      "DPAD_DOWN": { "swipe": [[-840, 845], [-840, 595]], "anchor": "right" }
     },
     "support_setup": {
       "DPAD_LEFT": { "tap": [-1230, 720], "anchor": "center" },

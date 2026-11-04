@@ -79,6 +79,7 @@ private val topics = listOf(
         keys = listOf(
             KeyRow(listOf("␣"), R.string.mapper_guide_k_space),
             KeyRow(listOf("Esc"), R.string.mapper_guide_k_esc),
+            KeyRow(listOf("⌫"), R.string.mapper_guide_k_close),
             KeyRow(listOf("M"), R.string.mapper_guide_k_menu),
             KeyRow(listOf("PgUp", "PgDn", "↑", "↓"), R.string.mapper_guide_k_scroll),
             KeyRow(listOf("←", "→"), R.string.mapper_guide_k_pan),
