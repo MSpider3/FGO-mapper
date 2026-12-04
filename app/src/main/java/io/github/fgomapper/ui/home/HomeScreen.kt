@@ -62,8 +62,12 @@ import io.github.fgomapper.ui.setup.setupRequired
 fun HomeScreen(openSetup: () -> Unit, openGuide: () -> Unit) {
     val context = LocalContext.current
     var resumes by remember { mutableIntStateOf(0) }
-    OnResume { resumes++ }
+    OnResume {
+        resumes++
+        TapperService.refreshNotification()
+    }
     val keys by TapperService.serviceStarted
+    val mapperEnabled by TapperService.mapperEnabled
     val detection by CaptureService.running
     val recording by CaptureService.recording
     val missing = remember(resumes, keys) { setupRequired(context) }
@@ -90,14 +94,24 @@ fun HomeScreen(openSetup: () -> Unit, openGuide: () -> Unit) {
             }
         }
 
-        Hero(keys, detection, recording, openSetup)
+        Hero(keys, mapperEnabled, detection, recording, openSetup)
 
-        ExtendedFloatingActionButton(
-            onClick = { CaptureService.toggle(context) },
-            icon = { Icon(if (detection) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null) },
-            text = { Text(stringResource(if (detection) R.string.mapper_home_stop else R.string.mapper_home_start)) },
-            expanded = true,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    if (keys && !mapperEnabled) TapperService.setMapperEnabled(true)
+                    CaptureService.toggle(context)
+                },
+                icon = { Icon(if (detection) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null) },
+                text = { Text(stringResource(if (detection) R.string.mapper_home_stop else R.string.mapper_home_start)) },
+                expanded = true,
+            )
+            if (keys) {
+                FilledTonalButton(onClick = { TapperService.setMapperEnabled(!mapperEnabled) }) {
+                    Text(stringResource(if (mapperEnabled) R.string.mapper_home_turn_off else R.string.mapper_home_turn_on))
+                }
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.mapper_home_launch), style = MaterialTheme.typography.titleMedium)
@@ -119,15 +133,16 @@ fun HomeScreen(openSetup: () -> Unit, openGuide: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Hero(keys: Boolean, detection: Boolean, recording: Boolean, openSetup: () -> Unit) {
+private fun Hero(keys: Boolean, mapperEnabled: Boolean, detection: Boolean, recording: Boolean, openSetup: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val active = keys && mapperEnabled
     ElevatedCard(
         colors = CardDefaults.elevatedCardColors(containerColor = colors.surfaceContainerHigh),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             // Same shapes as the in-game bubble: round when idle, a flower once detection runs.
-            AnimatedContent(detection, label = "hero") { on ->
+            AnimatedContent(active && detection, label = "hero") { on ->
                 Box(
                     Modifier
                         .size(88.dp)
@@ -147,11 +162,30 @@ private fun Hero(keys: Boolean, detection: Boolean, recording: Boolean, openSetu
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.mapper_home_title), style = MaterialTheme.typography.headlineSmall)
-                Status(R.string.mapper_home_keys, if (keys) R.string.mapper_home_on else R.string.mapper_home_needs_setup, if (keys) colors.primary else colors.error, onClick = openSetup.takeUnless { keys })
+                Status(
+                    R.string.mapper_home_keys,
+                    when {
+                        !keys -> R.string.mapper_home_needs_setup
+                        mapperEnabled -> R.string.mapper_home_on
+                        else -> R.string.mapper_home_off
+                    },
+                    when {
+                        !keys -> colors.error
+                        mapperEnabled -> colors.primary
+                        else -> colors.outline
+                    },
+                    onClick = openSetup.takeUnless { keys },
+                )
                 Status(R.string.mapper_home_detection, if (detection) R.string.mapper_home_on else R.string.mapper_home_off, if (detection) colors.primary else colors.outline)
                 Status(R.string.mapper_home_recording, if (recording) R.string.mapper_home_on else R.string.mapper_home_off, if (recording) colors.error else colors.outline)
                 Text(
-                    stringResource(if (detection) R.string.mapper_home_ready_hint else R.string.mapper_home_idle_hint),
+                    stringResource(
+                        when {
+                            keys && !mapperEnabled -> R.string.mapper_home_turned_off_hint
+                            detection -> R.string.mapper_home_ready_hint
+                            else -> R.string.mapper_home_idle_hint
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )

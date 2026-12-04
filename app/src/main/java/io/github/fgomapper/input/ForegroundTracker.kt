@@ -25,6 +25,10 @@ class ForegroundTracker(context: Context) {
     var fgoForeground = false
         private set
 
+    @Volatile
+    var foregroundPackage: String? = null
+        private set
+
     /** Server of the last FGO package seen in front; picks EN or JP templates. */
     @Volatile
     var server: GameServer? = null
@@ -50,6 +54,7 @@ class ForegroundTracker(context: Context) {
         val server = GameServers.fromPackageName(packageName)
         val fgo = server != null
         if (fgo != fgoForeground) Timber.tag("FgoMapper/Foreground").i("fgo=%s %s", fgo, packageName)
+        foregroundPackage = packageName
         fgoForeground = fgo
         if (server != null) {
             this.server = server

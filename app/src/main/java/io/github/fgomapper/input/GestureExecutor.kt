@@ -1,6 +1,8 @@
 package io.github.fgomapper.input
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import io.github.fate_grand_automata.accessibility.AccessibilityGestures
 import io.github.fate_grand_automata.scripts.FgoGameAreaManager
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
@@ -34,6 +36,29 @@ class GestureExecutor(
     fun swipe(from: Point, to: Point, anchor: Anchor) = gestures.swipe(px(from, anchor), px(to, anchor))
 
     fun back() = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+
+    fun screenRegion(): Region = cutoutManager.getCutoutAppliedRegion()
+
+    /** Non-blocking touchscreen tap at raw screen px (API 34+ mouse-to-touch fallback). */
+    fun dispatchScreenTap(x: Float, y: Float) {
+        val path = Path().apply { moveTo(x, y) }
+        val stroke = GestureDescription.StrokeDescription(path, 0L, MOUSE_TAP_MS)
+        service.dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
+
+    /** Non-blocking touchscreen drag at raw screen px (API 34+ mouse-to-touch fallback). */
+    fun dispatchScreenSwipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
+        val path = Path().apply {
+            moveTo(x1, y1)
+            lineTo(x2, y2)
+        }
+        val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
+        service.dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
+
+    private companion object {
+        const val MOUSE_TAP_MS = 50L
+    }
 
     private fun px(p: Point, anchor: Anchor) =
         toScreen(p, anchor).also { Timber.tag("FgoMapper/Gesture").d("%s %s → px %s", p, anchor, it) }

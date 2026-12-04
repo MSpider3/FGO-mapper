@@ -3,6 +3,13 @@
 <resources>
     <string name="mapper_capture_channel">Screen detection</string>
     <string name="mapper_capture_title">Screen detection on</string>
+    <string name="mapper_notif_channel">Mapper control</string>
+    <string name="mapper_notif_on_title">FGO Mapper is active</string>
+    <string name="mapper_notif_on_text">Floating bubble and key mapping are on</string>
+    <string name="mapper_notif_off_title">FGO Mapper is off</string>
+    <string name="mapper_notif_off_text">Overlay hidden and keys passed through</string>
+    <string name="mapper_notif_turn_off">Turn off</string>
+    <string name="mapper_notif_turn_on">Turn on</string>
 
     <!-- In-game overlay (ui-design §4) -->
     <string name="mapper_overlay_bubble">FGO Mapper: tap for key labels, hold for the toolbar</string>

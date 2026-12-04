@@ -18,11 +18,21 @@ class KeyRouterCore(
         ACT,
     }
 
+    var enabled = true
+        private set
+
     var paused = false
         private set
 
     /** Flipped here, on the main thread, so the very next key already sees it (like pause). */
     val cursor = KeyboardCursor()
+
+    /** The notification panel's Turn off / Turn on toggle. */
+    fun setEnabled(value: Boolean) {
+        if (enabled == value) return
+        enabled = value
+        if (!value) cursor.off()
+    }
 
     /** The pause key, or the overlay toolbar's Pause. */
     fun togglePause() {
@@ -38,6 +48,7 @@ class KeyRouterCore(
 
     /** The §2 gate for a first press (not a repeat). */
     fun shouldConsume(chord: KeyChord, fgoForeground: Boolean, imeVisible: Boolean): Boolean = when {
+        !enabled -> false
         chord == keymap.pauseChord -> true
         !fgoForeground -> false
         imeVisible -> false

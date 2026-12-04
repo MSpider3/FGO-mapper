@@ -149,4 +149,36 @@ class KeyRouterCoreTest {
         assertFalse(core.cursor.on)
         assertEquals(PASS, core.down(left))
     }
+
+    @Test
+    fun `turning off from notification passes all keys including pause and clears cursor`() {
+        val core = KeyRouterCore(keymap)
+        assertTrue(core.enabled)
+        assertEquals(ACT, core.down(KeyChord("F3")))
+        core.up(KeyChord("F3"))
+        assertTrue(core.cursor.on)
+
+        // Hold space before turning off, then turn off while held.
+        assertEquals(ACT, core.down(space))
+        core.setEnabled(false)
+        assertFalse(core.enabled)
+        assertFalse(core.cursor.on)
+
+        // Paired UP still consumed so game doesn't see a lone UP.
+        assertEquals(CONSUME, core.up(space))
+        // All new presses (even pauseChord and cursor) pass untouched.
+        assertFalse(core.shouldConsume(space, fgoForeground = true, imeVisible = false))
+        assertFalse(core.shouldConsume(pause, fgoForeground = true, imeVisible = false))
+        assertEquals(PASS, core.down(space))
+        assertEquals(PASS, core.down(pause))
+        assertEquals(PASS, core.up(space))
+        assertEquals(PASS, core.up(pause))
+
+        // Turning back on restores normal routing.
+        core.setEnabled(true)
+        assertTrue(core.enabled)
+        assertTrue(core.shouldConsume(space, fgoForeground = true, imeVisible = false))
+        assertEquals(ACT, core.down(space))
+        assertEquals(CONSUME, core.up(space))
+    }
 }

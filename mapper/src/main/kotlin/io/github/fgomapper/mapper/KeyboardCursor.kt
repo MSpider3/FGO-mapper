@@ -16,6 +16,10 @@ class KeyboardCursor {
         on = !on
     }
 
+    fun off() {
+        on = false
+    }
+
     /** Where Enter taps; the centre of a [width]×1440 script area until it first moves. */
     fun position(width: Int): Point = clamp(at ?: Point(width / 2, HEIGHT / 2), width).also { at = it }
 

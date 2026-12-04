@@ -3,13 +3,16 @@ package io.github.fgomapper.input
 import android.accessibilityservice.AccessibilityService
 import android.os.Handler
 import android.os.Looper
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.scripts.IImageLoader
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.util.CutoutManager
@@ -19,12 +22,20 @@ import io.github.fgomapper.mapper.Anchor
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.KeyboardCursor
 import io.github.fgomapper.mapper.KeyRouterCore
+import io.github.fgomapper.mapper.MouseTouchTracker
 import io.github.fgomapper.mapper.withScreen
 import io.github.fgomapper.keymap.KeymapRepository
 import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.overlay.OverlayHost
 import io.github.fgomapper.overlay.OverlayState
+import io.github.fgomapper.settings.MapperPrefs
 import io.github.lib_automata.Location
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /** The keymap spelling of [event]'s key and held modifiers (lock states ignored). */
@@ -48,6 +59,7 @@ class KeyRouter(private val service: AccessibilityService) {
         fun images(): IImageLoader
         fun display(): DisplayHelper
         fun keymaps(): KeymapRepository
+        fun mapperPrefs(): MapperPrefs
     }
 
     companion object {
@@ -64,7 +76,10 @@ class KeyRouter(private val service: AccessibilityService) {
     private val state = OverlayState()
     private val overlay: OverlayHost
     private val gestures: GestureExecutor
+    private val mouseTracker = MouseTouchTracker()
+    private val notification: MapperNotification
     private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val editDowns = HashSet<Int>()
 
     init {
@@ -75,7 +90,12 @@ class KeyRouter(private val service: AccessibilityService) {
         worker = MapperWorker(
             ::keymap,
             gestures,
-            ScreenDetector(deps.images(), deps.preferences()) { deps.cutoutManager().getCutoutAppliedRegion() },
+            ScreenDetector(
+                deps.images(),
+                deps.preferences(),
+                window = { deps.cutoutManager().getCutoutAppliedRegion() },
+                onHighlights = { state.debugHighlights.value = it },
+            ),
             service.applicationContext,
             server = { state.server.value ?: foreground.server },
             isPaused = { core.paused },
@@ -83,10 +103,11 @@ class KeyRouter(private val service: AccessibilityService) {
             onEdit = { main.post { overlay.startEdit() } },
         )
         overlay = OverlayHost(
-            service, state, deps.display(),
+            service, state, deps.mapperPrefs(), deps.display(),
             togglePause = {
                 core.togglePause()
                 state.paused.value = core.paused
+                syncMouseFallback()
             },
             toggleRecord = { CaptureService.toggleRecording(service, server()) },
             requestEdit = {
@@ -96,9 +117,37 @@ class KeyRouter(private val service: AccessibilityService) {
             save = { server, screen, section -> keymaps.update(server) { it.withScreen(screen, section) } },
             toScript = gestures::toScript,
         )
+        notification = MapperNotification(service) { enabled -> setEnabled(enabled) }
         refreshForeground() // FGO may already be in front when the service (re)binds
-        overlay.setShown(foreground.fgoForeground)
+        TapperService.updateMapperEnabled(core.enabled)
+        overlay.setShown(core.enabled && foreground.fgoForeground)
+        syncMouseFallback()
+        scope.launch { state.editing.drop(1).collect { syncMouseFallback() } }
+        notification.show(core.enabled)
         active = this
+    }
+
+    fun refreshNotification() {
+        notification.show(core.enabled)
+    }
+
+    /** Turn off (hide overlay, pass keys through, stop capture) or turn back on. Main thread. */
+    fun setEnabled(enabled: Boolean) {
+        if (core.enabled == enabled) return
+        core.setEnabled(enabled)
+        TapperService.updateMapperEnabled(enabled)
+        if (!enabled) {
+            state.cursor.value = null
+            mouseTracker.reset()
+            overlay.setShown(false)
+            if (CaptureService.running.value) main.post { CaptureService.stop(service) }
+        } else {
+            refreshForeground()
+            overlay.setShown(foreground.fgoForeground)
+        }
+        syncMouseFallback()
+        notification.show(enabled)
+        Timber.tag("FgoMapper/Service").i("mapper enabled=%s", enabled)
     }
 
     /** The toolbar's server, else the FGO package last in front; EN before any FGO was seen. */
@@ -128,7 +177,7 @@ class KeyRouter(private val service: AccessibilityService) {
             else -> return false
         }
         // Edit mode owns the keyboard: a press assigns the pending keycap, nothing reaches the game.
-        if (overlay.editing) {
+        if (core.enabled && overlay.editing) {
             if (down) {
                 editDowns += event.keyCode
                 if (event.repeatCount == 0 && !KeyEvent.isModifierKey(event.keyCode)) overlay.onEditKey(chordOf(event))
@@ -139,6 +188,15 @@ class KeyRouter(private val service: AccessibilityService) {
         }
         // A key pressed in edit mode and released after it: the game never saw its DOWN.
         if (!down && editDowns.remove(event.keyCode)) return true
+        // Refocus race: the first key after switching back to FGO can arrive before
+        // onAccessibilityEvent sees the window change, so refresh once when FGO looks off-screen.
+        if (core.enabled && down && !foreground.fgoForeground) {
+            refreshForeground()
+            if (foreground.fgoForeground) {
+                overlay.setShown(true)
+                ime.recheck()
+            }
+        }
         val chord = chordOf(event)
         val fgo = foreground.fgoForeground
         val imeVisible = ime.imeVisible
@@ -147,32 +205,96 @@ class KeyRouter(private val service: AccessibilityService) {
         val verdict = core.onKey(chord, down, repeat, event.eventTime, fgo, imeVisible)
         if (verdict == KeyRouterCore.Verdict.ACT) {
             val log = core.mayLog(fgo, imeVisible)
+            val now = System.nanoTime()
             when {
-                !core.cursor.on || !KeyboardCursor.handles(chord) -> worker.submit(KeyPress(chord, repeat, log))
+                !core.cursor.on || !KeyboardCursor.handles(chord) -> worker.submit(KeyPress(chord, repeat, log, submittedNanos = now))
                 KeyboardCursor.isMove(chord) -> core.cursor.move(chord, scriptWidth())
-                else -> worker.submit(KeyPress(chord, repeat, log, cursorTap = core.cursor.position(scriptWidth())))
+                else -> worker.submit(KeyPress(chord, repeat, log, cursorTap = core.cursor.position(scriptWidth()), submittedNanos = now))
             }
         }
         state.paused.value = core.paused // the pause key flips it in onKey
         state.cursor.value = if (core.cursor.on) gestures.toScreen(core.cursor.position(scriptWidth()), Anchor.LEFT) else null
+        syncMouseFallback()
         return verdict != KeyRouterCore.Verdict.PASS
     }
 
     // Plain math on the current game area: rotation and window changes apply on the next key.
     private fun scriptWidth() = gestures.toScript(Location()).second
 
+    private fun mouseFallbackActive() = MouseTouchTracker.shouldIntercept(
+        enabled = core.enabled,
+        fgoForeground = foreground.fgoForeground,
+        paused = core.paused,
+        editing = overlay.editing,
+        imeVisible = ime.imeVisible,
+        waydroidCovers = WaydroidMouse.coversPackage(foreground.foregroundPackage),
+    )
+
+    private fun syncMouseFallback() {
+        val active = mouseFallbackActive()
+        if (!active) mouseTracker.reset()
+        (service as? TapperService)?.setMouseFallbackEnabled(active)
+    }
+
+    /**
+     * API 34+ mouse-to-touch fallback: when Unity runs on a device without Waydroid's `fake_touch`,
+     * translate primary mouse clicks, drags, and wheel scrolls into touchscreen gestures while FGO is active.
+     */
+    fun onMotionEvent(event: MotionEvent) {
+        if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return
+        val active = mouseFallbackActive()
+        if (event.actionMasked == MotionEvent.ACTION_SCROLL) {
+            val bounds = gestures.screenRegion()
+            val maxX = (bounds.right - 1).coerceAtLeast(bounds.x).toFloat()
+            val swipe = mouseTracker.onScroll(
+                x = event.rawX.coerceIn(bounds.x.toFloat(), maxX),
+                y = event.rawY,
+                vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL),
+                timeMs = event.eventTime,
+                minY = bounds.y.toFloat(),
+                maxY = bounds.bottom.toFloat(),
+                active = active,
+            )
+            if (swipe != null) gestures.dispatchScreenSwipe(swipe.x1, swipe.y1, swipe.x2, swipe.y2, swipe.durationMs)
+            return
+        }
+        val pointerAction = when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if ((event.buttonState and MotionEvent.BUTTON_PRIMARY) == 0 && event.buttonState != 0) return
+                MouseTouchTracker.PointerAction.DOWN
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if ((event.buttonState and MotionEvent.BUTTON_PRIMARY) == 0) return
+                MouseTouchTracker.PointerAction.MOVE
+            }
+            MotionEvent.ACTION_UP -> MouseTouchTracker.PointerAction.UP
+            MotionEvent.ACTION_CANCEL -> MouseTouchTracker.PointerAction.CANCEL
+            else -> return
+        }
+        when (val gesture = mouseTracker.onPointer(pointerAction, event.rawX, event.rawY, event.eventTime, active)) {
+            is MouseTouchTracker.MouseGesture.Tap -> gestures.dispatchScreenTap(gesture.x, gesture.y)
+            is MouseTouchTracker.MouseGesture.Swipe ->
+                gestures.dispatchScreenSwipe(gesture.x1, gesture.y1, gesture.x2, gesture.y2, gesture.durationMs)
+            null -> {}
+        }
+    }
+
     fun onAccessibilityEvent(event: AccessibilityEvent) {
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> refreshForeground(event)
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> refreshForeground()
         }
-        overlay.setShown(foreground.fgoForeground)
+        overlay.setShown(core.enabled && foreground.fgoForeground)
         // IME state only matters while FGO is foreground; skip the binder calls otherwise.
-        if (foreground.fgoForeground) ime.recheck()
+        if (core.enabled && foreground.fgoForeground) ime.recheck()
+        syncMouseFallback()
     }
 
     fun close() {
         if (active === this) active = null
+        (service as? TapperService)?.setMouseFallbackEnabled(false)
+        scope.cancel()
+        notification.close()
         overlay.close()
         worker.close()
     }

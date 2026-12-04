@@ -60,6 +60,7 @@ import androidx.core.net.toUri
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.ui.OnResume
+import io.github.fgomapper.input.WaydroidMouse
 import io.github.fgomapper.ui.readableWidth
 
 const val WAYDROID_MOUSE_FIX = "waydroid prop set persist.waydroid.fake_touch \"com.aniplex.fategrandorder*\""
@@ -77,8 +78,7 @@ fun batteryUnrestricted(context: Context) =
 /** The steps Done waits for: keys can't work without them (ui-design §3.1). */
 fun setupRequired(context: Context) = !accessibilityOn() || !notificationsOn(context)
 
-/** Waydroid sets ro.product.brand to `waydroid`; Build reads it without hidden APIs. */
-fun isWaydroid() = Build.BRAND.equals("waydroid", ignoreCase = true)
+fun isWaydroid() = WaydroidMouse.isWaydroid()
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -138,9 +138,10 @@ fun SetupScreen(onDone: () -> Unit) {
                 }
             }) { Text(stringResource(R.string.mapper_setup_notifications_action)) }
         }
+        val waydroidMouse = remember(resumes) { WaydroidMouse.coversFgo() }
         var number = 3
         if (isWaydroid()) {
-            Step(number++, R.string.mapper_setup_waydroid, R.string.mapper_setup_waydroid_body, done = null) {
+            Step(number++, R.string.mapper_setup_waydroid, R.string.mapper_setup_waydroid_body, done = waydroidMouse) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = MaterialTheme.shapes.small) {
                     Text(WAYDROID_MOUSE_FIX, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(8.dp))
                 }
