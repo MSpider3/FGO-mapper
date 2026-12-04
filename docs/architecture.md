@@ -151,13 +151,18 @@ UI and overlays observe `StateFlow`s and never poll services.
    - Hide the bubble and labels.
    - All keys pass through.
    - Capture **keeps running**, so returning to the game needs no new consent.
-   - The notification offers "Stop".
+   - The capture notification offers "Stop".
+8. **Turn off / Turn on (`MapperNotification` and Home):**
+   - `TapperService` keeps a silent persistent notification (`mapper_toggle` channel) while the service is active.
+   - Tapping **Turn off** sets `KeyRouterCore.enabled = false`, removes all overlay windows (`shown = false`, exiting edit mode), passes all keys through (`consumed = false`), stops `CaptureService` if running, and updates the notification action to **Turn on**.
+   - Tapping **Turn on** restores `enabled = true`, re-attaches the overlay if FGO is foreground, and switches the notification back to **Turn off**.
+   - On Android 14+ (API 34+), `TapperService` dynamically enables `FLAG_SEND_MOTION_EVENTS` and `InputDevice.SOURCE_MOUSE` (`setMouseFallbackEnabled`) only when FGO is foreground, active, unpaused, outside Edit mode, not typing in an IME, and not already covered by Waydroid's `persist.waydroid.fake_touch` (`MouseTouchTracker.shouldIntercept`). Primary clicks, drags, and vertical scroll-wheel ticks (`ACTION_SCROLL` bounded swipes) are translated into touch gestures via `MouseTouchTracker` + `GestureExecutor`, while apps outside FGO keep native mouse input.
 
 ## 7. Permissions and manifest
 
 | Item | Why |
 |---|---|
-| `BIND_ACCESSIBILITY_SERVICE` service + `tapper_service.xml` with `canPerformGestures`, `canRequestFilterKeyEvents`, `canRetrieveWindowContent`; flags `flagRequestFilterKeyEvents`, `flagRetrieveInteractiveWindows` | keys, gestures, IME detection, overlays |
+| `BIND_ACCESSIBILITY_SERVICE` service + `tapper_service.xml` with `canPerformGestures`, `canRequestFilterKeyEvents`, `canRetrieveWindowContent`; flags `flagRequestFilterKeyEvents`, `flagRetrieveInteractiveWindows` (plus dynamic `FLAG_SEND_MOTION_EVENTS` on API 34+ while active in FGO) | keys, gestures, IME detection, overlays, mouse-to-touch fallback |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION` | `CaptureService` (`foregroundServiceType="mediaProjection"`) |
 | `POST_NOTIFICATIONS` (API 33+) | foreground-service notification |
 | `RECORD_AUDIO` (optional, asked when enabling game audio) | `AudioPlaybackCaptureConfiguration` |

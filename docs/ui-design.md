@@ -81,7 +81,7 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
 
 - **Built (S8):** the launch screen whenever accessibility or notifications is off; also opened from Settings → Setup checklist and from Home's "Setup isn't finished" card.
   - An extra optional step, **Keep running in the background**, opens the battery-optimisation dialog (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; lint warns it's a Play policy issue, which matters only if the app ever goes to Play). Xiaomi killed the service without it.
-  - Waydroid is detected by `Build.BRAND == "waydroid"`, not a hidden-API property read.
+  - Waydroid is detected by `Build.BRAND == "waydroid"`; the Waydroid mouse fix step checks `persist.waydroid.fake_touch` against the EN and JP FGO packages (`WaydroidMouse`).
   - Notifications on Android 7 open App info (no per-app notification page before API 26).
   - Done is enabled once both required steps are done; the optional ones don't block it.
 
@@ -148,7 +148,7 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
 
 - **Built (S8):** the hero card shows the app name and three status rows (Keys, Screen detection, Recording) with the dot colours above, and a hint line. A broken Keys row opens setup.
   - The hero shape is `MaterialShapes.Circle` when idle and `Cookie9Sided` when detection runs (no morph animation, `AnimatedContent` cross-fade).
-  - `ExtendedFloatingActionButton` Start / Stop detection (`CaptureService.toggle`); no loading indicator yet.
+  - `ExtendedFloatingActionButton` Start / Stop detection (`CaptureService.toggle`), paired with a tonal **Turn off / Turn on** button that syncs with `MapperNotification`; no loading indicator yet.
   - **Open the game:** one tonal button per installed FGO (EN, JP), launched by package.
   - **Getting started:** four numbered steps and a "Read the guide" button, for first-time users.
   - Skipped: the Server row (the bubble toolbar shows it), quick toggles (the bubble toolbar and F1/F9/Scroll Lock do the same), the last-recording card (Videos tab).
@@ -166,9 +166,8 @@ Each step re-checks its state in `onResume`, so the user comes back from system 
 
 Settings use plain `ListItem`s in `LazyColumn` sections with `titleSmall` headers, stored with FGA's `:prefs`.
 
-- **Built (S8):** Setup checklist; Tap and swipe timing (FGA's fine-tune screen, which `GestureExecutor` reads); Server (an explanation: picked from the game in front, forced from the bubble toolbar); About: version, source link, FGA link, Licenses, fan-project disclaimer.
+- **Built (S8):** Setup checklist; Tap and swipe timing (FGA's fine-tune screen, which `GestureExecutor` reads); Overlay (bubble size 40–72 dp, idle opacity 25–100%, label size S/M/L, screen pill switch); Hotkeys (`F1`, `F9`, `SCROLL_LOCK`, `F2` via key-capture dialog); Detection (match threshold 0.70–0.95, debug template highlights); Recording (720p/1080p/Native, 30/60 fps, 4–20 Mbps bitrate, game audio switch with `RECORD_AUDIO` prompt); Server (Auto / EN / JP); About: version, source link, FGA link, Licenses, fan-project disclaimer. API < 31 dynamic-color fallback schemes (`#2E3F8F` Chaldea Navy + warm gold `tertiary`) live in `ui/theme/Color.kt` + `Theme.kt`.
   - **Licenses** shows the repo's `LICENSE` (MIT, FGA and us) from `res/raw/license.txt`, a copy kept in sync by hand (rule 7), and names OpenCV, Grafika and AndroidX under Apache-2.0 with a link to the licence text.
-  - Not built yet: the Overlay, Hotkeys, Detection and Recording groups.
 
 ### 3.6 Guide (S8)
 
