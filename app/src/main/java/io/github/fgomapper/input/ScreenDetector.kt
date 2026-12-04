@@ -13,6 +13,7 @@ import io.github.fgomapper.mapper.RefTarget
 import io.github.fgomapper.mapper.Screen
 import io.github.fgomapper.mapper.ScreenClassifier
 import io.github.fgomapper.mapper.fgaLocations
+import io.github.fgomapper.overlay.DebugHighlight
 import io.github.lib_automata.Clicker
 import io.github.lib_automata.ColorManager
 import io.github.lib_automata.ExitManager
@@ -41,6 +42,7 @@ import kotlin.time.Duration
 class ScreenDetector(
     private val images: IImageLoader,
     private val prefs: IPreferences,
+    private val onHighlights: (List<DebugHighlight>) -> Unit = {},
     /** The game window on screen, as FGA's PlatformImpl.windowRegion (CutoutManager). */
     private val window: () -> Region,
 ) {
@@ -64,10 +66,16 @@ class ScreenDetector(
         // FGA's useSameSnapIn, split so the snapshot (gray conversion + crop) is timed on its own.
         g.screenshots.snapshot()
         val snapped = System.nanoTime()
+        g.collectedHighlights.clear()
         val screen = try {
             g.classifier.classify(frameId)
         } finally {
             g.screenshots.usePreviousSnap = false
+        }
+        if (!prefs.platformPrefs.debugMode) {
+            onHighlights(emptyList())
+        } else if (g.classifier.lastSplit != "cached") {
+            onHighlights(g.collectedHighlights.toList())
         }
         val end = System.nanoTime()
         Timber.tag("FgoMapper/Classify").i("screen=%s %dms", screen.key, (end - start) / 1_000_000)
@@ -85,6 +93,7 @@ class ScreenDetector(
         private val gameArea = FgoGameAreaManager(window.size, offset = { window.location })
         private val scale = RealScale(gameArea)
         private val transformer = RealTransformer(gameArea, scale)
+        val collectedHighlights = mutableListOf<DebugHighlight>()
         private val platform = object : PlatformImpl {
             override val windowRegion = window
             override val canLongSwipe = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -92,8 +101,16 @@ class ScreenDetector(
             override fun getResizableBlankPattern(): Pattern = DroidCvPattern()
             override fun highlight(region: Region, duration: Duration, color: HighlightColor) = Unit
         }
-        private val noHighlight = object : Highlighter {
-            override fun invoke(region: Region, color: HighlightColor, duration: Duration) = Unit
+        private val debugHighlight = object : Highlighter {
+            override fun invoke(region: Region, color: HighlightColor, duration: Duration) {
+                if (!prefs.platformPrefs.debugMode) return
+                val topLeft = transformer.toScreen(region.location)
+                val bottomRight = transformer.toScreen(Location(region.right, region.bottom))
+                collectedHighlights += DebugHighlight(
+                    Region(topLeft.x, topLeft.y, (bottomRight.x - topLeft.x).coerceAtLeast(1), (bottomRight.y - topLeft.y).coerceAtLeast(1)),
+                    success = color == HighlightColor.Success,
+                )
+            }
         }
         private val sleep = object : Waiter {
             override fun invoke(duration: Duration, applyMultiplier: Boolean) = Thread.sleep(duration.inWholeMilliseconds)
@@ -106,10 +123,10 @@ class ScreenDetector(
         }
 
         val screenshots = ScreenshotManager(gameArea, frames, scale)
-        private val matcher = RealImageMatcher(ExitManager(), screenshots, platform, sleep, noHighlight, transformer)
+        private val matcher = RealImageMatcher(ExitManager(), screenshots, platform, sleep, debugHighlight, transformer)
         private val api = StandardAutomataApi(
             screenshots,
-            noHighlight,
+            debugHighlight,
             object : Clicker {
                 override fun invoke(location: Location, times: Int) = error("detection never taps")
             },

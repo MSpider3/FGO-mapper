@@ -38,7 +38,13 @@ import java.util.concurrent.atomic.AtomicInteger
  * One consumed key press. [loggable] is the privacy verdict taken at key time. [cursorTap] is set
  * for Enter while the keyboard cursor is on: one tap there instead of the keymap's action.
  */
-class KeyPress(val chord: KeyChord, val repeat: Boolean, val loggable: Boolean, val cursorTap: Point? = null)
+class KeyPress(
+    val chord: KeyChord,
+    val repeat: Boolean,
+    val loggable: Boolean,
+    val cursorTap: Point? = null,
+    val submittedNanos: Long = System.nanoTime(),
+)
 
 /**
  * Single thread, FIFO, at most [QUEUE_DEPTH] waiting presses. Each action runs to gesture
@@ -129,7 +135,17 @@ class MapperWorker(
         // Refs log their own failure in resolve(); a null plan with none logged is over the tap limit.
         val plan = Plan.of(action) { resolve(it, detection) }
             ?: return Timber.tag(TAG).w("nothing done: a ref didn't resolve, or over %d taps", Plan.MAX_TAPS)
+        val beforeGesture = System.nanoTime()
         execute(plan)
+        val afterGesture = System.nanoTime()
+        if (press.loggable) {
+            Timber.tag(LATENCY_TAG).d(
+                "%s pre=%dms total=%dms",
+                press.chord,
+                (beforeGesture - press.submittedNanos) / 1_000_000,
+                (afterGesture - press.submittedNanos) / 1_000_000,
+            )
+        }
         if (plan is Plan.Taps || plan is Plan.Swipe) overlay.acted.tryEmit(press.chord)
     }
 
@@ -244,6 +260,7 @@ class MapperWorker(
 
     private companion object {
         const val TAG = "FgoMapper/Key"
+        const val LATENCY_TAG = "FgoMapper/Latency"
         const val OVERLAY_TAG = "FgoMapper/Overlay"
         const val QUEUE_DEPTH = 4
         const val FRAME_POLL_MS = 20L

@@ -30,6 +30,11 @@ import io.github.fate_grand_automata.util.makeLandscape
 import io.github.fgomapper.input.ForegroundTracker
 import io.github.fgomapper.keymap.KeymapServer
 import io.github.fgomapper.record.Recording
+import io.github.fgomapper.settings.MapperPrefs
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import io.github.lib_automata.Location
 import io.github.lib_automata.RealScale
 import io.github.lib_automata.Size
@@ -41,6 +46,12 @@ import java.util.concurrent.Executors
  * [CaptureConsentActivity] with a fresh consent result; the result is used once and dropped.
  */
 class CaptureService : Service() {
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface Deps {
+        fun mapperPrefs(): MapperPrefs
+    }
+
     companion object {
         private const val TAG = "FgoMapper/Capture"
         private const val RECORD_TAG = "FgoMapper/Record"
@@ -187,7 +198,10 @@ class CaptureService : Service() {
         recorder.execute {
             if (recording != null) return@execute stopRecording()
             try {
-                val started = Recording.start(this, projection, fanout, source, server) { e ->
+                val settings = EntryPointAccessors.fromApplication(applicationContext, Deps::class.java)
+                    .mapperPrefs()
+                    .recordingConfig()
+                val started = Recording.start(this, projection, fanout, source, server, settings) { e ->
                     // Rejected once onDestroy shut the executor down; it stops the recording itself.
                     runCatching { recorder.execute { if (recording != null) stopRecording() } }
                     toast(getString(R.string.mapper_record_failed, e.message ?: e.javaClass.simpleName))
@@ -247,6 +261,7 @@ class CaptureService : Service() {
         )
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setOngoing(true)
+            .setGroup(CHANNEL)
             .setSmallIcon(R.mipmap.notification_icon)
             .setContentTitle(getString(R.string.mapper_capture_title))
             .addAction(R.drawable.ic_close, getString(R.string.notification_stop), stop)

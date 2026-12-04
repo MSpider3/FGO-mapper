@@ -58,6 +58,7 @@ import io.github.fgomapper.ui.keymaps.editInGame
 import io.github.fgomapper.ui.recordings.RecordingsScreen
 import io.github.fgomapper.ui.settings.LicensesScreen
 import io.github.fgomapper.ui.settings.SettingsScreen
+import io.github.fgomapper.ui.settings.SettingsViewModel
 import io.github.fgomapper.ui.setup.SetupScreen
 import io.github.fgomapper.ui.setup.setupRequired
 import io.github.fgomapper.ui.theme.FgoMapperTheme
@@ -146,6 +147,7 @@ fun MapperApp() = FgoMapperTheme {
                         entry<MapperRoute.Guide> { GuideScreen() }
                         entry<MapperRoute.Settings> {
                             SettingsScreen(
+                                vm = hiltViewModel<SettingsViewModel>(),
                                 openSetup = { backStack.add(MapperRoute.Setup) },
                                 openTiming = { backStack.add(MapperRoute.Timing) },
                                 openLicenses = { backStack.add(MapperRoute.Licenses) },

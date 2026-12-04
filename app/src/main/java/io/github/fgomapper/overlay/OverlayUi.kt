@@ -92,6 +92,8 @@ import io.github.fgomapper.capture.CaptureService
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.Keycaps
 import io.github.fgomapper.mapper.Screen
+import io.github.fgomapper.settings.LabelSize
+import io.github.fgomapper.settings.MapperPrefs
 import io.github.fgomapper.ui.theme.FgoMapperTheme
 import io.github.lib_automata.Region
 import kotlinx.coroutines.flow.Flow
@@ -116,6 +118,7 @@ fun OverlayTheme(content: @Composable () -> Unit) = FgoMapperTheme {
 @Composable
 fun Bubble(
     state: OverlayState,
+    mapperPrefs: MapperPrefs,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onDrag: (Float, Float) -> Unit,
@@ -125,6 +128,8 @@ fun Bubble(
     val recording by CaptureService.recording
     val labels by state.labelsVisible.collectAsState()
     val paused by state.paused.collectAsState()
+    val sizeDp by mapperPrefs.bubbleSizeDp.collectAsState()
+    val idleAlpha by mapperPrefs.bubbleOpacity.collectAsState()
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val cookie = !paused && detection && labels
@@ -169,23 +174,7 @@ fun Bubble(
 
     Box(
         Modifier
-            .size(48.dp)
-            // Before the alpha and the clip: the dot sits on the shape's corner at full strength.
-            .drawWithContent {
-                drawContent()
-                if (pulse != null) {
-                    val r = 5.dp.toPx()
-                    drawCircle(colors.error, r, Offset(size.width - r, r), alpha = pulse.value)
-                }
-            }
-            .graphicsLayer { alpha = if (pressed || dragging) 1f else 0.55f }
-            .clip(shape)
-            .background(container, shape)
-            .then(if (!paused && !detection) Modifier.border(1.dp, colors.outline, shape) else Modifier)
-            .semantics {
-                contentDescription = description
-                role = Role.Button
-            }
+            .defaultMinSize(48.dp, 48.dp)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -215,24 +204,46 @@ fun Bubble(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            when {
-                paused -> Icons.Filled.Pause
-                cookie -> Icons.Filled.Keyboard
-                else -> Icons.Outlined.Keyboard
-            },
-            contentDescription = null,
-            tint = content,
-            // Detection off: the keyboard, struck through.
-            modifier = if (!paused && !detection) {
-                Modifier.drawWithContent {
+        Box(
+            Modifier
+                .size(sizeDp.dp)
+                // Before the alpha and the clip: the dot sits on the shape's corner at full strength.
+                .drawWithContent {
                     drawContent()
-                    drawLine(content, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx())
+                    if (pulse != null) {
+                        val r = 5.dp.toPx()
+                        drawCircle(colors.error, r, Offset(size.width - r, r), alpha = pulse.value)
+                    }
                 }
-            } else {
-                Modifier
-            },
-        )
+                .graphicsLayer { alpha = if (pressed || dragging) 1f else idleAlpha }
+                .clip(shape)
+                .background(container, shape)
+                .then(if (!paused && !detection) Modifier.border(1.dp, colors.outline, shape) else Modifier)
+                .semantics {
+                    contentDescription = description
+                    role = Role.Button
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                when {
+                    paused -> Icons.Filled.Pause
+                    cookie -> Icons.Filled.Keyboard
+                    else -> Icons.Outlined.Keyboard
+                },
+                contentDescription = null,
+                tint = content,
+                // Detection off: the keyboard, struck through.
+                modifier = if (!paused && !detection) {
+                    Modifier.drawWithContent {
+                        drawContent()
+                        drawLine(content, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx())
+                    }
+                } else {
+                    Modifier
+                },
+            )
+        }
     }
 }
 
@@ -252,6 +263,7 @@ private class MorphShape(private val morph: Morph, private val progress: Float) 
 @Composable
 fun BubbleToolbar(
     state: OverlayState,
+    onServerChange: (GameServer?) -> Unit,
     onTogglePause: () -> Unit,
     onEdit: () -> Unit,
     onRecord: () -> Unit,
@@ -284,11 +296,13 @@ fun BubbleToolbar(
         val serverDescription = stringResource(R.string.mapper_overlay_server)
         TextButton(
             onClick = {
-                state.server.value = when (server) {
-                    null -> GameServer.En.Original
-                    is GameServer.En -> GameServer.Jp.Original
-                    is GameServer.Jp -> null
-                }
+                onServerChange(
+                    when (server) {
+                        null -> GameServer.En.Original
+                        is GameServer.En -> GameServer.Jp.Original
+                        is GameServer.Jp -> null
+                    },
+                )
             },
             modifier = Modifier.semantics { contentDescription = serverDescription },
         ) {
@@ -311,9 +325,16 @@ fun BubbleToolbar(
 
 /** ui-design §4.2: full-screen, untouchable; keycaps on their buttons plus the screen-name pill. */
 @Composable
-fun LabelLayer(state: OverlayState) {
+fun LabelLayer(state: OverlayState, mapperPrefs: MapperPrefs) {
     val live by state.labelsLive.collectAsState(false)
     val labels by state.labels.collectAsState()
+    val labelSize by mapperPrefs.labelSize.collectAsState()
+    val showPill by mapperPrefs.showScreenPill.collectAsState()
+    val highlights by state.debugHighlights.collectAsState()
+    val debugOn by mapperPrefs.debugHighlights.collectAsState()
+    val fgo by state.fgoForeground.collectAsState()
+    val paused by state.paused.collectAsState()
+    val editing by state.editing.collectAsState()
     val motion = MaterialTheme.motionScheme
     // Keycap points are screen px; the window may not start at the screen's corner.
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -326,17 +347,35 @@ fun LabelLayer(state: OverlayState) {
         ) {
             Crossfade(labels, animationSpec = motion.defaultEffectsSpec(), label = "labels") { shown ->
                 Box(Modifier.fillMaxSize()) {
-                    KeycapLayer(shown.keycaps, origin, state.acted)
-                    ScreenPill(shown.screen, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+                    KeycapLayer(shown.keycaps, origin, state.acted, labelSize)
+                    if (showPill) ScreenPill(shown.screen, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
                 }
             }
         }
+        if (debugOn && fgo && !editing && highlights.isNotEmpty()) {
+            DebugHighlightCanvas(highlights, origin)
+        }
         // The keyboard cursor shows whether or not the labels do.
         val cursor by state.cursor.collectAsState()
-        val fgo by state.fgoForeground.collectAsState()
-        val paused by state.paused.collectAsState()
-        val editing by state.editing.collectAsState()
         cursor?.takeIf { fgo && !paused && !editing }?.let { CursorRing(Offset(it.x - origin.x, it.y - origin.y)) }
+    }
+}
+
+@Composable
+private fun DebugHighlightCanvas(highlights: List<DebugHighlight>, origin: Offset) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = 2.dp.toPx()
+        highlights.forEach { box ->
+            val tint = if (box.success) colors.tertiary else colors.error
+            // Draw the border just outside the sampled box so it doesn't alter the next frame's match.
+            drawRect(
+                color = tint,
+                topLeft = Offset(box.region.x - origin.x - stroke, box.region.y - origin.y - stroke),
+                size = Size(box.region.width + stroke * 2f, box.region.height + stroke * 2f),
+                style = Stroke(stroke),
+            )
+        }
     }
 }
 
@@ -354,7 +393,7 @@ private fun CursorRing(at: Offset) {
 }
 
 @Composable
-private fun KeycapLayer(keycaps: List<ShownKeycap>, origin: Offset, acted: Flow<KeyChord>) {
+private fun KeycapLayer(keycaps: List<ShownKeycap>, origin: Offset, acted: Flow<KeyChord>, labelSize: LabelSize) {
     val colors = MaterialTheme.colorScheme
     val points = keycaps.map { cap -> cap.points.map { Offset(it.x - origin.x, it.y - origin.y) } }
 
@@ -387,7 +426,7 @@ private fun KeycapLayer(keycaps: List<ShownKeycap>, origin: Offset, acted: Flow<
         }
     }
 
-    Layout(content = { keycaps.forEach { KeycapChip(it, acted) } }) { measurables, constraints ->
+    Layout(content = { keycaps.forEach { KeycapChip(it, acted, labelSize) } }) { measurables, constraints ->
         val placeables = measurables.map { it.measure(Constraints()) }
         val boxes = Keycaps.nudge(
             placeables.mapIndexed { i, p ->
@@ -402,7 +441,7 @@ private fun KeycapLayer(keycaps: List<ShownKeycap>, origin: Offset, acted: Flow<
 }
 
 @Composable
-private fun KeycapChip(keycap: ShownKeycap, acted: Flow<KeyChord>) {
+private fun KeycapChip(keycap: ShownKeycap, acted: Flow<KeyChord>, labelSize: LabelSize) {
     val scale = remember { Animatable(1f) }
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     // ui-design §4.5: the key that just acted pulses.
@@ -421,26 +460,53 @@ private fun KeycapChip(keycap: ShownKeycap, acted: Flow<KeyChord>) {
                 scaleY = scale.value
             }
             .semantics { contentDescription = description },
+        labelSize = labelSize,
     )
 }
 
 /** ui-design §4.2 keycap; also the leading chip in the app's binding list. [edit]: the §4.4 edit-mode colours. */
 @Composable
-internal fun KeycapBox(text: String, modifier: Modifier = Modifier, edit: Boolean = false, content: @Composable () -> Unit = {}) {
+internal fun KeycapBox(
+    text: String,
+    modifier: Modifier = Modifier,
+    edit: Boolean = false,
+    labelSize: LabelSize = LabelSize.M,
+    content: @Composable () -> Unit = {},
+) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(8.dp)
+    val minSize = when (labelSize) {
+        LabelSize.S -> 24.dp
+        LabelSize.M -> 28.dp
+        LabelSize.L -> 34.dp
+    }
+    val hPad = when (labelSize) {
+        LabelSize.S -> 4.dp
+        LabelSize.M -> 6.dp
+        LabelSize.L -> 8.dp
+    }
+    val vPad = when (labelSize) {
+        LabelSize.S -> 2.dp
+        LabelSize.M -> 4.dp
+        LabelSize.L -> 6.dp
+    }
+    val textStyle = when (labelSize) {
+        LabelSize.S -> MaterialTheme.typography.labelMedium
+        LabelSize.M -> MaterialTheme.typography.labelLarge
+        LabelSize.L -> MaterialTheme.typography.titleSmall
+    }
     Row(
         modifier
-            .defaultMinSize(28.dp, 28.dp)
+            .defaultMinSize(minSize, minSize)
             .background(if (edit) colors.primaryContainer else colors.surfaceContainerHighest.copy(alpha = 0.85f), shape)
             .border(1.dp, colors.outline, shape)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = hPad, vertical = vPad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
+            style = textStyle,
             fontWeight = FontWeight.Bold,
             color = if (edit) colors.onPrimaryContainer else colors.onSurface,
         )

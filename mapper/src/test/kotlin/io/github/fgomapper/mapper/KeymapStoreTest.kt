@@ -83,4 +83,52 @@ class KeymapStoreTest {
         store.save("en", KeymapCodec.decode(exported))
         assertEquals(Action.Tap(Point(300, 900)), store.load("en").keymap.resolve(Screen.BATTLE, KeyChord("1", shift = true)))
     }
+
+    @Test
+    fun `new bindings and unedited default updates merge while preserving user edits and deletions`() {
+        val v1Json = """
+            {
+              "version": 1,
+              "screens": {
+                "global": {
+                  "SPACE": { "tap": [0, 720], "anchor": "center" },
+                  "PAGE_DOWN": { "swipe": [[-1250, 940], [-1250, 240]], "anchor": "right" },
+                  "DEL": { "tap": [235, 89], "anchor": "left" },
+                  "F1": { "mapper": "toggle_labels" }
+                }
+              }
+            }
+        """.trimIndent()
+        val v2Json = """
+            {
+              "version": 1,
+              "screens": {
+                "global": {
+                  "SPACE": { "tap": [0, 720], "anchor": "center" },
+                  "PAGE_DOWN": { "swipe": [[-1160, 940], [-1160, 240]], "anchor": "right" },
+                  "DEL": { "tap": [235, 89], "anchor": "left" },
+                  "F1": { "mapper": "toggle_labels" },
+                  "F2": { "mapper": "toggle_detection" }
+                }
+              }
+            }
+        """.trimIndent()
+        val v1Store = KeymapStore(dir) { v1Json }
+        val customized = v1Store.default()
+            .with(Screen.GLOBAL, KeyChord("DEL"), null) // user deleted DEL
+            .with(Screen.GLOBAL, KeyChord("F1"), Action.Mapper(MapperCommand.TOGGLE_LABELS, label = "MyLabels")) // user edited F1
+        v1Store.save("en", customized)
+
+        val upgraded = KeymapStore(dir) { v2Json }.load("en").keymap
+        // New default F2 was added.
+        assertEquals(Action.Mapper(MapperCommand.TOGGLE_DETECTION), upgraded.resolve(Screen.GLOBAL, KeyChord("F2")))
+        // Unedited PAGE_DOWN picked up -1160 update.
+        assertEquals(
+            Action.Swipe(Point(-1160, 940), Point(-1160, 240), Anchor.RIGHT),
+            upgraded.resolve(Screen.GLOBAL, KeyChord("PAGE_DOWN")),
+        )
+        // User deletion (DEL) and user edit (F1) stayed intact.
+        assertNull(upgraded.resolve(Screen.GLOBAL, KeyChord("DEL")))
+        assertEquals(Action.Mapper(MapperCommand.TOGGLE_LABELS, label = "MyLabels"), upgraded.resolve(Screen.GLOBAL, KeyChord("F1")))
+    }
 }

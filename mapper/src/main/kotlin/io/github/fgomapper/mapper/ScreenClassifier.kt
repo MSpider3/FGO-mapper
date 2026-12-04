@@ -104,10 +104,11 @@ class ScreenClassifier(
         },
         // Close plus a banner's AP cost: Close alone is on most menus (shop included), and FGA's MENU
         // template is outdated and shows on shop and summon too. Close goes first, its region is
-        // small. 0.9 because the terminal's Home button scores 0.73 against Close.
+        // small. 0.85 because the terminal's Home button scores 0.73 against Close, while the
+        // global DEL keycap sitting over Close drops it from 0.99 to ~0.88 when labels are shown.
         // Before the screens it opens over (quest lists, Formation, Enhancement).
         Screen.MENU_BAR to { has(menuCloseRegion, Images.MenuClose) },
-        Screen.QUEST_MENU to { has(questCloseRegion, Images.QuestClose, 0.9) && has(questApRegion, Images.QuestAp) },
+        Screen.QUEST_MENU to { has(questCloseRegion, Images.QuestClose, QUEST_CLOSE_SIMILARITY) && has(questApRegion, Images.QuestAp) },
         // Titles: 0.75–0.8 on 16:9 Waydroid, which draws them thinner; other screens ≤0.41. Support
         // Setup goes first: JP サポート編成 contains Formation's 編成 (0.9).
         Screen.SUPPORT_SETUP to { has(titleRegion, Images.TitleSupportSetup, TITLE_SIMILARITY, titles) },
@@ -143,6 +144,7 @@ class ScreenClassifier(
     }
 
     private companion object {
+        const val QUEST_CLOSE_SIMILARITY = 0.86
         const val TITLE_SIMILARITY = 0.7
     }
 }

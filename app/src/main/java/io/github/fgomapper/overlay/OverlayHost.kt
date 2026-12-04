@@ -32,6 +32,7 @@ import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.Keycaps
 import io.github.fgomapper.mapper.Point
 import io.github.fgomapper.mapper.Screen
+import io.github.fgomapper.settings.MapperPrefs
 import io.github.fgomapper.ui.theme.motionScheme
 import io.github.lib_automata.Location
 import io.github.lib_automata.Size
@@ -53,6 +54,7 @@ import kotlin.math.roundToInt
 class OverlayHost(
     private val service: AccessibilityService,
     private val state: OverlayState,
+    private val mapperPrefs: MapperPrefs,
     private val display: DisplayHelper,
     private val togglePause: () -> Unit,
     /** Start or stop recording (F9's action). */
@@ -81,16 +83,17 @@ class OverlayHost(
         LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
     )
 
-    private val labelLayer = FakedComposeView(service) { OverlayTheme { LabelLayer(state) } }
+    private val labelLayer = FakedComposeView(service) { OverlayTheme { LabelLayer(state, mapperPrefs) } }
     private val bubble = FakedComposeView(service) {
         OverlayTheme {
-            Bubble(state, onTap = ::onBubbleTap, onLongPress = { setToolbar(true) }, onDrag = ::drag, onDragEnd = ::snapToEdge)
+            Bubble(state, mapperPrefs, onTap = ::onBubbleTap, onLongPress = { setToolbar(true) }, onDrag = ::drag, onDragEnd = ::snapToEdge)
         }
     }
     private val toolbar = FakedComposeView(service) {
         OverlayTheme {
             BubbleToolbar(
                 state,
+                onServerChange = mapperPrefs::setServerOverride,
                 onTogglePause = togglePause,
                 onEdit = ::startEdit,
                 onRecord = toggleRecord,
@@ -130,9 +133,13 @@ class OverlayHost(
 
     init {
         state.labelsVisible.value = prefs.getBoolean(KEY_LABELS, false)
-        state.server.value = prefs.getString(KEY_SERVER, null)?.let(GameServers::deserialize)
+        // Migrate any earlier toolbar server choice into MapperPrefs once so Settings and Toolbar share it.
+        prefs.getString(KEY_SERVER, null)?.let(GameServers::deserialize)?.let { legacy ->
+            mapperPrefs.setServerOverride(legacy)
+            prefs.edit { remove(KEY_SERVER) }
+        }
         scope.launch { state.labelsVisible.drop(1).collect { prefs.edit { putBoolean(KEY_LABELS, it) } } }
-        scope.launch { state.server.drop(1).collect { prefs.edit { putString(KEY_SERVER, it?.serialize()) } } }
+        scope.launch { mapperPrefs.serverOverride.collect { state.server.value = it } }
     }
 
     /** Called on every accessibility event; cheap when nothing changed. */

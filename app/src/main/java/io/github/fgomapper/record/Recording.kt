@@ -21,6 +21,7 @@ import io.github.fgomapper.mapper.MuxerSink
 import io.github.fgomapper.mapper.Sample
 import io.github.fgomapper.mapper.Track
 import io.github.fgomapper.mapper.VideoGeometry
+import io.github.fgomapper.settings.RecordingSettings
 import io.github.lib_automata.Size
 import timber.log.Timber
 import java.nio.ByteBuffer
@@ -96,12 +97,13 @@ class Recording private constructor(
             fanout: GlFanout,
             source: Size,
             server: KeymapServer,
+            settings: RecordingSettings = RecordingSettings(1080, FPS, BITRATE, audioEnabled = true),
             onError: (Throwable) -> Unit,
         ): Recording {
             val undo = ArrayDeque<() -> Unit>()
             try {
                 val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).also { undo.addFirst(it::release) }
-                val (format, size) = videoFormat(codec.codecInfo, source)
+                val (format, size, actualFps) = videoFormat(codec.codecInfo, source, settings)
 
                 val (file, muxer) = RecordingFile.create(context, server)
                 undo.addFirst {
@@ -110,6 +112,7 @@ class Recording private constructor(
                 }
 
                 val (audioOn, noAudioReason) = when {
+                    !settings.audioEnabled -> false to null
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> false to "needs Android 10"
                     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
                         false to "microphone permission off"
@@ -172,17 +175,17 @@ class Recording private constructor(
                 }
                 undo.addFirst { audio?.stop() }
 
-                fanout.startEncoding(input, size, FPS)
+                fanout.startEncoding(input, size, actualFps)
                 Timber.tag(TAG).i(
                     "recording started encoder=%s software=%s %dx%d@%dfps %dkbps audio=%s source=%dx%d → %s",
-                    codec.name, isSoftware(codec.codecInfo), size.width, size.height, FPS,
+                    codec.name, isSoftware(codec.codecInfo), size.width, size.height, actualFps,
                     format.getInteger(MediaFormat.KEY_BIT_RATE) / 1000,
-                    if (audio != null) "on" else "off (${noAudioReason ?: "capture failed"})",
+                    if (!settings.audioEnabled) "disabled" else if (audio != null) "on" else "off (${noAudioReason ?: "capture failed"})",
                     source.width, source.height, file.name,
                 )
                 return Recording(
                     fanout, file, muxer, sink, codec, input, codecThread, eos, audio,
-                    noAudioReason ?: if (audio == null) "capture failed" else null,
+                    if (!settings.audioEnabled) null else noAudioReason ?: if (audio == null) "capture failed" else null,
                 ).also { recording = it }
             } catch (e: Exception) {
                 undo.forEach { runCatching(it) }
@@ -191,23 +194,39 @@ class Recording private constructor(
         }
 
         /**
-         * 1080p, or 720p on a software-only encoder (Waydroid has only `OMX.google.h264.encoder`) or
-         * when 1080p isn't supported (capture doc §3). Fails if neither size is supported.
+         * Picks output size/fps/bitrate from [settings], capping height at 720p on software-only
+         * encoders (Waydroid's `OMX.google.h264.encoder`) and falling back to 30 fps if 60 fps is unsupported.
          */
-        private fun videoFormat(info: MediaCodecInfo, source: Size): Pair<MediaFormat, Size> {
+        private fun videoFormat(info: MediaCodecInfo, source: Size, settings: RecordingSettings): Triple<MediaFormat, Size, Int> {
             val caps = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
             val video = checkNotNull(caps.videoCapabilities) { "${info.name} has no video capabilities" }
-            val heights = if (isSoftware(info)) listOf(720) else listOf(1080, 720)
-            val size = heights.map { VideoGeometry.fit(source, it, video.widthAlignment, video.heightAlignment) }
-                .firstOrNull { video.areSizeAndRateSupported(it.width, it.height, FPS.toDouble()) }
-                ?: error("${info.name} supports neither 1080p nor 720p at $FPS fps for a ${source.width}x${source.height} screen")
+            val software = isSoftware(info)
+            val heights = when {
+                software -> listOf(720)
+                settings.heightPx == null -> listOf(source.height, 1080, 720).distinct()
+                settings.heightPx <= 720 -> listOf(720)
+                else -> listOf(1080, 720)
+            }
+            val fpsCandidates = listOf(settings.fps, FPS).distinct()
+            var pickedSize: Size? = null
+            var pickedFps = FPS
+            for (fps in fpsCandidates) {
+                val match = heights.map { VideoGeometry.fit(source, it, video.widthAlignment, video.heightAlignment) }
+                    .firstOrNull { video.areSizeAndRateSupported(it.width, it.height, fps.toDouble()) }
+                if (match != null) {
+                    pickedSize = match
+                    pickedFps = fps
+                    break
+                }
+            }
+            val size = pickedSize ?: error("${info.name} supports neither 1080p nor 720p at ${settings.fps}/$FPS fps for a ${source.width}x${source.height} screen")
             val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, size.width, size.height).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                setInteger(MediaFormat.KEY_BIT_RATE, video.bitrateRange.clamp(BITRATE))
-                setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
+                setInteger(MediaFormat.KEY_BIT_RATE, video.bitrateRange.clamp(settings.bitrateBps))
+                setInteger(MediaFormat.KEY_FRAME_RATE, pickedFps)
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, IFRAME_SEC)
             }
-            return format to size
+            return Triple(format, size, pickedFps)
         }
 
         // The name check runs on every API: Waydroid (Android 13) reports OMX.google.h264.encoder
