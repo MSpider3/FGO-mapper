@@ -14,7 +14,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
 | S5 | Keymap editing (overlay + app) + import/export | ✅ |
 | S6 | Recording | ✅ |
 | S7 | Playthrough capture: EN + JP templates, support/menu bindings | 🟨 |
-| S8 | App UI polish, setup flow, release build | 🟡 |
+| S8 | App UI polish, setup flow, release build | ✅ |
 
 ---
 
@@ -262,7 +262,10 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked
   - Live FGO EN `2.95.0` & FGO JP `2.141.1` on Waydroid: fixed `quest_menu` classification with labels visible (`QUEST_CLOSE_SIMILARITY = 0.86` + `DEL` shifted to `[235, 134]` so both EN `Close` and JP `閉じる` stay unoccluded), first-key-after-refocus drop (`KeyRouter.refreshForeground()`), Home/notification `Turn off / Turn on` immediate sync, IME pass-through (`#4`), refocus (`#9`), live Settings toggles, `RecordingTest` (2/2), `ScreenClassifierTest` (1/1), and `F9` 11.6 s audio+video MP4 (`ffprobe`: H.264 + 48 kHz AAC). All JP screens (`menu_bar`, `menu_list`, `support_setup`, `My Room`, `game_options`, `quest_menu`, `support`, `party`, `story`, `battle`, `skill_confirm`, `servant_target`, `cards`, `result`) verified live.
   - Latency (`#11`, 50 unqueued `Z`/`X`/`C` battle target presses at 1.05 s spacing on Waydroid): pre-gesture dispatch latency min 1 ms, p50 31 ms, p95 110 ms (≤ 150 ms budget); full completion including FGA's 50 ms tap + 300 ms `clickWaitTime` is p50 405 ms, p95 533 ms (under faster 450 ms / 650 ms bursts, `clickWaitTime` + `FreshFrameGate` serialize behind queued taps as expected).
   - Android 15 (`api35` AVD): `ScreenClassifierTest` + `RecordingTest` passed 3/3 (single-projection capture & stop-mid-recording without `SecurityException`). `TapperService` dynamically scopes `FLAG_SEND_MOTION_EVENTS` + `InputDevice.SOURCE_MOUSE` exclusively to active foreground FGO (`MouseTouchTracker.shouldIntercept`), verified not claiming `SOURCE_MOUSE` outside FGO (`adb shell input mouse` injects with `deviceId=-1` and bypasses `AccessibilityInputFilter`; end-to-end physical mouse & scroll-wheel capture remains unverified without real API 34+ hardware).
-- Left: real API 34+ physical mouse hardware check, and physical-phone SAF keymap import + release smoke check (Waydroid SAF throws system MediaProvider NPE, previously verified on Xiaomi A3 + JVM `KeymapStoreTest`).
+- **Done & released (`v0.1.0`, 2026-12-10):**
+  - **Physical Android 14 phone check (Xiaomi HyperOS `22101316I` + `scrcpy` UHID KVM):** verified API 34+ `onMotionEvent` mouse click fallback (`SOURCE_MOUSE`, `FLAG_SEND_MOTION_EVENTS` proven unnecessary and removed) and UHID keyboard interception in FGO EN (`F1`, `DEL`, `SPACE`, `SCROLL_LOCK`, `pre=1–3ms`). Fixed a real-device bug where synchronous `refreshForeground()` (`service.windows`) inside `KeyRouter.onKeyEvent()` could stall `500ms+` during app transitions and trip HyperOS's 4-strike `Filter DelayKey Times > 3` key-interception bypass; replaced with `ForegroundRecheckGate` (`:mapper`, JVM unit tested) + async `Handler.post` for both foreground rechecks and mouse-fallback sync (`Filter DelayKey Times` stayed `0`).
+  - **Final Waydroid post-fix verification:** `am instrument` (`ScreenClassifierTest` + `RecordingTest`) passed **3/3 OK**; verified all 5 app tabs (`Home`, `Keys`, `Videos`, `Guide`, `Settings`), Home `Turn off / Turn on`, `F1` labels, `F3` keyboard cursor movement, `Scroll Lock` pause, off-FGO pass-through & fast refocus, bubble long-press toolbar + Edit mode key assignment (`SHIFT+9`) + atomic JSON save, and `F9` audio+video MP4 recording (`1280x692`, H.264 + AAC).
+  - Left in `Later`: Waydroid Android 13 scroll wheel (host desktop wheel events don't reach Android 13 `onMotionEvent`) and physical-phone wheel scroll telemetry (already covered on API 34+ via `ACTION_SCROLL` unit tests in `MouseTouchTrackerTest`).
 
 ---
 

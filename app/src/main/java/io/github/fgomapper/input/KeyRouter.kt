@@ -3,6 +3,7 @@ package io.github.fgomapper.input
 import android.accessibilityservice.AccessibilityService
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -19,6 +20,7 @@ import io.github.fate_grand_automata.util.CutoutManager
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fgomapper.capture.CaptureService
 import io.github.fgomapper.mapper.Anchor
+import io.github.fgomapper.mapper.ForegroundRecheckGate
 import io.github.fgomapper.mapper.KeyChord
 import io.github.fgomapper.mapper.KeyboardCursor
 import io.github.fgomapper.mapper.KeyRouterCore
@@ -79,6 +81,23 @@ class KeyRouter(private val service: AccessibilityService) {
     private val mouseTracker = MouseTouchTracker()
     private val notification: MapperNotification
     private val main = Handler(Looper.getMainLooper())
+    private val foregroundRecheckGate = ForegroundRecheckGate()
+    private var lastMouseFallbackActive = false
+    private var mouseFallbackSyncPending = false
+    private val foregroundRecheckRunnable = Runnable {
+        foregroundRecheckGate.completed(SystemClock.uptimeMillis())
+        if (!core.enabled || foreground.fgoForeground) return@Runnable
+        refreshForeground()
+        if (foreground.fgoForeground) {
+            overlay.setShown(true)
+            ime.recheck()
+            syncMouseFallback()
+        }
+    }
+    private val mouseFallbackSyncRunnable = Runnable {
+        mouseFallbackSyncPending = false
+        syncMouseFallback()
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val editDowns = HashSet<Int>()
 
@@ -189,13 +208,10 @@ class KeyRouter(private val service: AccessibilityService) {
         // A key pressed in edit mode and released after it: the game never saw its DOWN.
         if (!down && editDowns.remove(event.keyCode)) return true
         // Refocus race: the first key after switching back to FGO can arrive before
-        // onAccessibilityEvent sees the window change, so refresh once when FGO looks off-screen.
-        if (core.enabled && down && !foreground.fgoForeground) {
-            refreshForeground()
-            if (foreground.fgoForeground) {
-                overlay.setShown(true)
-                ime.recheck()
-            }
+        // onAccessibilityEvent sees the window change, so schedule an async recheck off onKeyEvent
+        // instead of stalling the input dispatcher on Binder IPC.
+        if (core.enabled && down && !foreground.fgoForeground && foregroundRecheckGate.request(SystemClock.uptimeMillis())) {
+            main.post(foregroundRecheckRunnable)
         }
         val chord = chordOf(event)
         val fgo = foreground.fgoForeground
@@ -214,7 +230,7 @@ class KeyRouter(private val service: AccessibilityService) {
         }
         state.paused.value = core.paused // the pause key flips it in onKey
         state.cursor.value = if (core.cursor.on) gestures.toScreen(core.cursor.position(scriptWidth()), Anchor.LEFT) else null
-        syncMouseFallback()
+        scheduleMouseFallbackSync()
         return verdict != KeyRouterCore.Verdict.PASS
     }
 
@@ -232,8 +248,16 @@ class KeyRouter(private val service: AccessibilityService) {
 
     private fun syncMouseFallback() {
         val active = mouseFallbackActive()
+        lastMouseFallbackActive = active
+        mouseFallbackSyncPending = false
         if (!active) mouseTracker.reset()
         (service as? TapperService)?.setMouseFallbackEnabled(active)
+    }
+
+    private fun scheduleMouseFallbackSync() {
+        if (mouseFallbackSyncPending || mouseFallbackActive() == lastMouseFallbackActive) return
+        mouseFallbackSyncPending = true
+        main.post(mouseFallbackSyncRunnable)
     }
 
     /**
@@ -292,6 +316,9 @@ class KeyRouter(private val service: AccessibilityService) {
 
     fun close() {
         if (active === this) active = null
+        main.removeCallbacksAndMessages(null)
+        foregroundRecheckGate.reset()
+        mouseFallbackSyncPending = false
         (service as? TapperService)?.setMouseFallbackEnabled(false)
         scope.cancel()
         notification.close()

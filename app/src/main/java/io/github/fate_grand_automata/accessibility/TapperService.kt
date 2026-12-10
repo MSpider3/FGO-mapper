@@ -1,7 +1,6 @@
 package io.github.fate_grand_automata.accessibility
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.os.Build
 import android.view.InputDevice
@@ -61,11 +60,6 @@ class TapperService : AccessibilityService() {
         val info = serviceInfo ?: return
         val current = (info.motionEventSources and InputDevice.SOURCE_MOUSE) != 0
         if (current == enabled) return
-        info.flags = if (enabled) {
-            info.flags or AccessibilityServiceInfo.FLAG_SEND_MOTION_EVENTS
-        } else {
-            info.flags and AccessibilityServiceInfo.FLAG_SEND_MOTION_EVENTS.inv()
-        }
         info.motionEventSources = if (enabled) {
             info.motionEventSources or InputDevice.SOURCE_MOUSE
         } else {
